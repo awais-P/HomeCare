@@ -5,56 +5,73 @@
 
 const palette = {
   light: {
-    primary: '#0B7A55',
-    primaryPressed: '#09603F',
+    // Brand: Trust Blue + Saffron Amber (docs/brand). Amber is a fill, never text on white.
+    primary: '#1F4FA3',
+    primaryPressed: '#183F84',
     onPrimary: '#FFFFFF',
-    primarySoft: '#E3F4EC',
+    primarySoft: '#E6EEFA',
 
-    sauda: '#D97706',
-    saudaSoft: '#FEF3C7',
-    ustaad: '#2563EB',
-    ustaadSoft: '#DBEAFE',
+    /** Fixed brand blue for heroes and the logo tile; the same in light and dark mode. */
+    brand: '#1F4FA3',
+    onBrand: '#FFFFFF',
+    navy: '#0F2A5A',
+    accent: '#F5A623',
+    onAccent: '#0F2A5A',
+    accentSoft: '#FEF1D6',
 
-    background: '#F6F8F7',
+    // Service accents. Sauda is a darker amber so it is readable as text and icons.
+    sauda: '#A65E00',
+    saudaSoft: '#FEF1D6',
+    ustaad: '#6E4BD8',
+    ustaadSoft: '#EEE9FC',
+
+    background: '#F3F6FB',
     surface: '#FFFFFF',
-    surfaceAlt: '#EEF2F0',
-    border: '#E1E6E3',
-    borderStrong: '#C6CEC9',
+    surfaceAlt: '#EAF0FA',
+    border: '#DCE4F0',
+    borderStrong: '#C3CFE2',
 
-    text: '#0F1A15',
-    textMuted: '#56625C',
-    textSubtle: '#86918B',
+    text: '#0F2A5A',
+    textMuted: '#5B6B88',
+    textSubtle: '#8A97AE',
 
     danger: '#D92D20',
     dangerSoft: '#FEE4E2',
-    success: '#079455',
-    successSoft: '#DCFAE6',
-    overlay: 'rgba(15, 26, 21, 0.4)',
+    success: '#1E9E5A',
+    successSoft: '#DDF5E8',
+    overlay: 'rgba(15, 42, 90, 0.45)',
   },
   dark: {
-    primary: '#34C38F',
-    primaryPressed: '#2AA577',
-    onPrimary: '#04261A',
-    primarySoft: '#0F2E23',
+    primary: '#6B9BF0',
+    primaryPressed: '#5585DB',
+    onPrimary: '#0B1426',
+    primarySoft: '#16294D',
 
-    sauda: '#FBBF24',
-    saudaSoft: '#3A2A07',
-    ustaad: '#60A5FA',
-    ustaadSoft: '#10233F',
+    brand: '#1F4FA3',
+    onBrand: '#FFFFFF',
+    navy: '#0F2A5A',
+    accent: '#F5A623',
+    onAccent: '#0F2A5A',
+    accentSoft: '#3A2A0B',
 
-    background: '#0A0F0D',
-    surface: '#131A17',
-    surfaceAlt: '#1A2420',
-    border: '#24302B',
-    borderStrong: '#36433D',
+    sauda: '#F5B847',
+    saudaSoft: '#3A2A0B',
+    ustaad: '#A58BF5',
+    ustaadSoft: '#251C47',
 
-    text: '#ECF2EF',
-    textMuted: '#A3AFA9',
-    textSubtle: '#76827C',
+    background: '#0B1426',
+    surface: '#121E36',
+    surfaceAlt: '#18264A',
+    border: '#243556',
+    borderStrong: '#34497A',
+
+    text: '#EAF0FA',
+    textMuted: '#9FB0CF',
+    textSubtle: '#7486A8',
 
     danger: '#F97066',
     dangerSoft: '#3B1512',
-    success: '#32D583',
+    success: '#3DCB82',
     successSoft: '#0E2A1B',
     overlay: 'rgba(0, 0, 0, 0.6)',
   },
@@ -85,21 +102,58 @@ export const radius = {
   pill: 999,
 } as const;
 
-export const typography = {
-  display: { fontSize: 30, lineHeight: 38, fontWeight: '700' },
-  title: { fontSize: 24, lineHeight: 32, fontWeight: '700' },
-  heading: { fontSize: 18, lineHeight: 26, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
-  small: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+/**
+ * Font families loaded in AppProviders (Plus Jakarta Sans for Latin, Noto Nastaliq Urdu for Urdu).
+ * Each weight is its own family, so styles set fontFamily instead of fontWeight (Android ignores
+ * fontWeight for custom fonts and falls back to the system font).
+ */
+export const fonts = {
+  latin: {
+    regular: 'PlusJakartaSans_400Regular',
+    medium: 'PlusJakartaSans_500Medium',
+    semibold: 'PlusJakartaSans_600SemiBold',
+    bold: 'PlusJakartaSans_700Bold',
+    extrabold: 'PlusJakartaSans_800ExtraBold',
+  },
+  urdu: {
+    regular: 'NotoNastaliqUrdu_400Regular',
+    // Only two Nastaliq weights are bundled (each is ~0.5 MB).
+    medium: 'NotoNastaliqUrdu_400Regular',
+    semibold: 'NotoNastaliqUrdu_700Bold',
+    bold: 'NotoNastaliqUrdu_700Bold',
+    extrabold: 'NotoNastaliqUrdu_700Bold',
+  },
 } as const;
+
+export type FontWeightName = keyof (typeof fonts)['latin'];
+
+export const typography = {
+  display: { fontSize: 30, lineHeight: 38, fontFamily: fonts.latin.extrabold, letterSpacing: -0.4 },
+  title: { fontSize: 24, lineHeight: 32, fontFamily: fonts.latin.bold, letterSpacing: -0.2 },
+  heading: { fontSize: 18, lineHeight: 26, fontFamily: fonts.latin.bold },
+  body: { fontSize: 16, lineHeight: 24, fontFamily: fonts.latin.regular },
+  bodyStrong: { fontSize: 16, lineHeight: 24, fontFamily: fonts.latin.semibold },
+  label: { fontSize: 14, lineHeight: 20, fontFamily: fonts.latin.semibold },
+  caption: { fontSize: 13, lineHeight: 18, fontFamily: fonts.latin.regular },
+  small: { fontSize: 12, lineHeight: 16, fontFamily: fonts.latin.medium },
+} as const;
+
+/** Which weight each text style uses, so Urdu text can swap in the matching Nastaliq family. */
+export const typographyWeight: Record<keyof typeof typography, FontWeightName> = {
+  display: 'extrabold',
+  title: 'bold',
+  heading: 'bold',
+  body: 'regular',
+  bodyStrong: 'semibold',
+  label: 'semibold',
+  caption: 'regular',
+  small: 'medium',
+};
 
 export type TypographyVariant = keyof typeof typography;
 
 /** Urdu script needs more vertical room than Latin text at the same font size. */
-export const URDU_LINE_HEIGHT_FACTOR = 1.45;
+export const URDU_LINE_HEIGHT_FACTOR = 1.9;
 
 /** Comfortable touch target (Android guideline: 48dp). */
 export const MIN_TOUCH = 48;

@@ -17,21 +17,6 @@
       "port": 8081
     },
     {
-      "name": "partner-web",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "web",
-        "-w",
-        "@homecare/partner",
-        "--",
-        "--port",
-        "8082",
-        "--clear"
-      ],
-      "port": 8082
-    },
-    {
       "name": "admin-web",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

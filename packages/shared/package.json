@@ -27,12 +27,15 @@
     "lint": "eslint src"
   },
   "peerDependencies": {
+    "@expo-google-fonts/noto-nastaliq-urdu": "*",
+    "@expo-google-fonts/plus-jakarta-sans": "*",
     "@expo/vector-icons": "*",
     "@maplibre/maplibre-react-native": "*",
     "@supabase/supabase-js": "*",
     "expo": "*",
     "expo-audio": "*",
     "expo-file-system": "*",
+    "expo-font": "*",
     "expo-haptics": "*",
     "expo-image-picker": "*",
     "expo-localization": "*",
@@ -45,7 +48,8 @@
     "react": "*",
     "react-native": "*",
     "react-native-keyboard-controller": "*",
-    "react-native-safe-area-context": "*"
+    "react-native-safe-area-context": "*",
+    "react-native-svg": "*"
   },
   "devDependencies": {
     "eslint": "^9.0.0",

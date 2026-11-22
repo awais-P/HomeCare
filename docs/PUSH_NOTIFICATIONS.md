@@ -27,11 +27,9 @@ Without a Firebase project everything still works; screens update live while the
 
 1. **Firebase project**: https://console.firebase.google.com → *Add project* → name it
    `homecare` (Google Analytics not needed).
-2. **Register both Android apps** in that project (*Project settings → General → Add app → Android*):
-   - `pk.homecare.app` (customer app)
-   - `pk.homecare.partner` (partner app)
-3. **Download `google-services.json`** (one file covers both apps) and copy it to **both**
-   `apps/mobile/google-services.json` and `apps/partner/google-services.json`.
+2. **Register the Android app** in that project (*Project settings → General → Add app → Android*):
+   `pk.homecare.app` (one app for customers and partners).
+3. **Download `google-services.json`** and copy it to `apps/mobile/google-services.json`.
    It is git-ignored; each developer who builds the apps needs a copy. The apps pick it up
    automatically (`app.config.js`), then rebuild the APKs (`docs/PHONE_TESTING.md`).
 4. **Service account for the API**: *Project settings → Service accounts → Generate new private

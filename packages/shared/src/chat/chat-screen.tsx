@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, TextInp
 import { useAuth } from '../auth/auth-provider';
 import { useI18n, type TranslationKey } from '../i18n';
 import type { ChatMessage } from '../lib';
-import { radius, spacing, useColors } from '../theme';
+import { fonts, radius, spacing, useColors } from '../theme';
 import { AppText, BackHeader, InlineMessage, Screen } from '../ui';
 
 import { chatErrorKey, listMessages, markRead, sendMessage, useChatLive, type ChatThread } from './api';
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   quick: { gap: spacing.sm, paddingVertical: 2 },
   quickChip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, borderWidth: 1 },
   inputRow: { alignItems: 'flex-end', gap: spacing.sm, borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  input: { flex: 1, maxHeight: 120, minHeight: 40, fontSize: 16, paddingVertical: spacing.sm },
+  input: { flex: 1, maxHeight: 120, minHeight: 40, fontSize: 16, fontFamily: fonts.latin.regular, paddingVertical: spacing.sm },
   sendButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   flip: { transform: [{ scaleX: -1 }] },
 });

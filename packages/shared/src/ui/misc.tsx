@@ -102,24 +102,6 @@ export function Avatar({ name, size = 56 }: { name?: string | null; size?: numbe
   );
 }
 
-/* ------------------------------------------------------------------ BrandMark */
-
-export function BrandMark({ size = 64, showName = true, name }: { size?: number; showName?: boolean; name?: string }) {
-  const colors = useColors();
-  return (
-    <View style={styles.brand}>
-      <View style={[styles.brandIcon, { width: size, height: size, borderRadius: size * 0.28, backgroundColor: colors.primary }]}>
-        <Ionicons name="home" size={size * 0.52} color={colors.onPrimary} />
-      </View>
-      {showName ? (
-        <AppText variant="title" align="center">
-          {name ?? 'HomeCare'}
-        </AppText>
-      ) : null}
-    </View>
-  );
-}
-
 /* ------------------------------------------------------------------ InlineMessage */
 
 const toneIcon: Record<'error' | 'info' | 'success', IconName> = {
@@ -287,8 +269,6 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: radius.pill },
   badge: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs + 1, borderRadius: radius.pill },
   iconCircle: { alignItems: 'center', justifyContent: 'center' },
-  brand: { alignItems: 'center', gap: spacing.md },
-  brandIcon: { alignItems: 'center', justifyContent: 'center' },
   inline: {
     flexDirection: 'row',
     alignItems: 'flex-start',

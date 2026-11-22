@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Avatar, CollapsibleSheet, IconCircle } from '@homecare/shared/ui';
+import { AppText, Avatar, CollapsibleSheet, IconCircle, LogoTile } from '@homecare/shared/ui';
 import { useAddresses } from '@/features/addresses/addresses-provider';
 import { addressSummary, addressTitle, LABEL_ICON } from '@/features/addresses/labels';
 import { setLocationDraft } from '@/features/addresses/location-draft';
@@ -85,6 +85,10 @@ export default function HomeScreen() {
             {t('home.greeting', { name: firstName })}
           </AppText>
         </Pressable>
+        <View style={styles.flex} pointerEvents="none" />
+        <View style={styles.logoShadow} pointerEvents="none">
+          <LogoTile size={40} />
+        </View>
       </View>
 
       {/* Locate me, floating just above the sheet */}
@@ -123,8 +127,8 @@ export default function HomeScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('assistant.ask', { name: profile?.assistant_name ?? 'Jack' })}
           style={({ pressed }) => [styles.assistant, { flexDirection: row, backgroundColor: pressed ? colors.primaryPressed : colors.primary }]}>
-          <View style={[styles.assistantMic, { backgroundColor: colors.onPrimary }]}>
-            <Ionicons name="mic" size={22} color={colors.primary} />
+          <View style={[styles.assistantMic, { backgroundColor: colors.accent }]}>
+            <Ionicons name="mic" size={22} color={colors.onAccent} />
           </View>
           <View style={styles.flex}>
             <AppText variant="bodyStrong" color="onPrimary">
@@ -174,16 +178,16 @@ export default function HomeScreen() {
               style={styles.flex}
               title={t('services.sauda.cat.pharmacy')}
               icon="medkit"
-              tint="dangerSoft"
-              color="danger"
+              tint="primarySoft"
+              color="primary"
               onPress={() => router.push({ pathname: '/order/new', params: { category: 'pharmacy' } })}
             />
             <ServiceTile
               style={styles.flex}
               title={t('services.sauda.cat.pickDrop')}
               icon="cube"
-              tint="successSoft"
-              color="success"
+              tint="accentSoft"
+              color="sauda"
               onPress={() => router.push({ pathname: '/order/new', params: { category: 'pick_drop' } })}
             />
           </View>
@@ -217,7 +221,8 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  topBar: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: spacing.lg },
+  topBar: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', paddingHorizontal: spacing.lg },
+  logoShadow: { borderRadius: 9, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   greeting: {
     alignItems: 'center',
     gap: spacing.sm,
@@ -226,7 +231,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
     borderWidth: 1,
-    maxWidth: '80%',
+    maxWidth: '75%',
     shadowColor: '#000',
     shadowOpacity: 0.12,
     shadowRadius: 8,

@@ -32,8 +32,8 @@ export function LiveMap() {
       const zones = await fetchZones();
       if (!zones) return;
       map.addSource('zones', { type: 'geojson', data: zones });
-      map.addLayer({ id: 'zones-fill', type: 'fill', source: 'zones', paint: { 'fill-color': '#0B7A55', 'fill-opacity': 0.08 } });
-      map.addLayer({ id: 'zones-line', type: 'line', source: 'zones', paint: { 'line-color': '#0B7A55', 'line-width': 1.5 } });
+      map.addLayer({ id: 'zones-fill', type: 'fill', source: 'zones', paint: { 'fill-color': '#1F4FA3', 'fill-opacity': 0.08 } });
+      map.addLayer({ id: 'zones-line', type: 'line', source: 'zones', paint: { 'line-color': '#1F4FA3', 'line-width': 1.5 } });
     });
     mapRef.current = map;
     return () => {

@@ -16,21 +16,20 @@
     "lint": "npm run lint --workspaces --if-present",
     "db:test": "node supabase/tests/rls.test.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "partner": "npm run start -w @homecare/partner",
-    "partner:android": "npm run android -w @homecare/partner",
     "admin": "npm run dev -w @homecare/admin",
     "admin:build": "npm run build -w @homecare/admin",
     "site": "npm run dev -w @homecare/site",
     "site:build": "npm run build -w @homecare/site",
     "apk": "npm run android:release -w @homecare/mobile",
-    "partner:apk": "npm run android:release -w @homecare/partner",
-    "assistant:test": "node --no-warnings --test supabase/functions/assistant/logic.test.ts"
+    "assistant:test": "node --no-warnings --test supabase/functions/assistant/logic.test.ts",
+    "brand:assets": "node scripts/brand-assets.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.16",
-    "@electric-sql/pglite-postgis": "^0.2.16"
+    "@electric-sql/pglite-postgis": "^0.2.16",
+    "sharp": "^0.34.5"
   }
 }

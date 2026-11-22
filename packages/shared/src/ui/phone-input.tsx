@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { formatNationalDigits, PK_COUNTRY_CODE, PK_NSN_LENGTH, toNationalDigits } from '../auth/phone';
-import { spacing, useColors } from '../theme';
+import { fonts, spacing, useColors } from '../theme';
 
 import { AppText } from './app-text';
 import { TextField } from './text-field';
@@ -66,5 +66,5 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     justifyContent: 'center',
   },
-  input: { fontSize: 18, letterSpacing: 0.5 },
+  input: { fontSize: 18, letterSpacing: 0.5, fontFamily: fonts.latin.semibold },
 });

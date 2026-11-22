@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n } from '@homecare/shared/i18n';
-import { useColors } from '@homecare/shared/theme';
+import { fonts, useColors } from '@homecare/shared/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -35,7 +35,7 @@ export default function TabsLayout() {
         },
         // Icon (28) + label (16) + padding must fit; the default 49px item clips the label.
         tabBarItemStyle: { height: 56 },
-        tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontFamily: fonts.latin.semibold },
       }}>
       <Tabs.Screen name="index" options={{ title: t('tabs.home'), tabBarIcon: tabIcon('home', 'home-outline') }} />
       <Tabs.Screen

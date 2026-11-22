@@ -1,24 +1,24 @@
 :root {
-  --primary: #0b2a80;
-  --accent: #1f8f4e;
-  --bg: #f6f8fb;
+  --primary: #1f4fa3;
+  --accent: #f5a623;
+  --bg: #f3f6fb;
   --surface: #ffffff;
-  --text: #0f172a;
-  --muted: #5b6670;
-  --border: #dde3ee;
+  --text: #0f2a5a;
+  --muted: #5b6b88;
+  --border: #dce4f0;
   color-scheme: light dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --primary: #8fb0ff;
-    --accent: #34c38f;
-    --bg: #0b0f17;
-    --surface: #121826;
-    --text: #e8edf6;
-    --muted: #a3adbd;
-    --border: #243049;
+    --primary: #8fb3f5;
+    --accent: #f5a623;
+    --bg: #0b1426;
+    --surface: #121e36;
+    --text: #eaf0fa;
+    --muted: #9fb0cf;
+    --border: #243556;
   }
 }
 
@@ -28,7 +28,8 @@ a { color: var(--primary); }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
-.mark { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #1e4fd8; color: #fff; }
+.wordmark { font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+.wordmark-care { color: #f5a623; }
 nav { display: flex; gap: 16px; flex-wrap: wrap; }
 nav a { text-decoration: none; font-weight: 600; font-size: 15px; }
 

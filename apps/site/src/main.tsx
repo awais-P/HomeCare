@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { LEGAL_DOCS, LEGAL_UPDATED, type LegalDocId } from '@homecare/shared/legal';
 
 import { TrackPage } from './track';
+import { LogoTile, Wordmark } from './logo';
 
 const PAGES: { path: string; doc: LegalDocId }[] = [
   { path: '/terms', doc: 'terms' },
@@ -67,7 +68,7 @@ function App() {
     <>
       <header className="top">
         <a href="/" className="brand">
-          <span className="mark">⌂</span> HomeCare
+          <LogoTile size={30} /> <Wordmark />
         </a>
         <nav>
           {PAGES.map((p) => (

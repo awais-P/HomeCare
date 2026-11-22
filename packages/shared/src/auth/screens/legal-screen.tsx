@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useI18n } from '../../i18n';
 import { LEGAL_DOCS, LEGAL_UPDATED, type LegalDocId } from '../../legal';
-import { spacing, useColors } from '../../theme';
+import { fonts, spacing, useColors } from '../../theme';
 import { AppText, BackHeader, InlineMessage, Screen } from '../../ui';
 
 /** Shows Terms of Service, Privacy Policy or the account-deletion page. Route param: doc. */
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { gap: spacing.lg },
   section: { gap: spacing.sm },
-  heading: { fontSize: 17, lineHeight: 24, fontWeight: '700', textAlign: 'left' },
-  body: { fontSize: 15, lineHeight: 22, textAlign: 'left' },
+  heading: { fontSize: 17, lineHeight: 24, fontFamily: fonts.latin.bold, textAlign: 'left' },
+  body: { fontSize: 15, lineHeight: 22, fontFamily: fonts.latin.regular, textAlign: 'left' },
   bulletRow: { flexDirection: 'row', gap: spacing.sm, paddingLeft: spacing.xs },
 });

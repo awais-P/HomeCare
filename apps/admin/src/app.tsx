@@ -9,6 +9,7 @@ import { PartnersView } from './partners-view';
 import { SafetyView } from './safety-view';
 import { SettingsView } from './settings-view';
 import { isConfigured, supabase } from './supabase';
+import { LogoTile, Wordmark } from './logo';
 
 type View = 'orders' | 'jobs' | 'safety' | 'applications' | 'partners' | 'map' | 'settings';
 
@@ -81,7 +82,7 @@ export function App() {
     <div className="shell">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark">⌂</span> HomeCare Admin
+          <LogoTile size={32} /> <Wordmark suffix="Admin" />
         </div>
         <nav className="tabs">
           {VIEWS.map((v) => (

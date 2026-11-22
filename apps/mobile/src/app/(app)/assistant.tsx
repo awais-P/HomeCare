@@ -9,7 +9,7 @@ import { useI18n, useRowDirection, type TranslationKey } from '@homecare/shared/
 import { formatSlot, JOB_STATUS_KEY, TRADE_ICON, TRADE_KEY } from '@homecare/shared/jobs';
 import type { JobStatus, OrderStatus, SaudaCategory, UstaadTrade } from '@homecare/shared/lib';
 import { CATEGORY_ICON, CATEGORY_KEY, STATUS_KEY } from '@homecare/shared/orders';
-import { radius, spacing, useColors } from '@homecare/shared/theme';
+import { fonts, radius, spacing, useColors } from '@homecare/shared/theme';
 import { AppText, BackHeader, Badge, Button, Card, IconCircle, InlineMessage, Screen, TextField } from '@homecare/shared/ui';
 
 import {
@@ -415,5 +415,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     paddingHorizontal: spacing.md,
   },
-  input: { flex: 1, minHeight: 44, fontSize: 16 },
+  input: { flex: 1, minHeight: 44, fontSize: 16, fontFamily: fonts.latin.regular },
 });

@@ -89,7 +89,8 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
       return false;
     }
     const [{ data: tokens }, { data: profile }] = await Promise.all([
-      db.from('push_tokens').select('token').eq('user_id', row.user_id).eq('app', row.app),
+      // One app for customers and partners: every phone the person is signed in on gets it.
+      db.from('push_tokens').select('token').eq('user_id', row.user_id),
       db.from('profiles').select('language').eq('id', row.user_id).maybeSingle(),
     ]);
     const message = composeMessage(row.kind, row.params ?? {}, ((profile?.language as Language) ?? 'en'));
@@ -99,7 +100,8 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
     }
 
     const jobId = typeof row.params?.job_id === 'string' ? row.params.job_id : '';
-    const payload = { kind: row.kind, order_id: row.order_id ?? '', job_id: jobId };
+    // `app` tells the phone which mode the notification belongs to (customer or partner screens).
+    const payload = { kind: row.kind, app: row.app, order_id: row.order_id ?? '', job_id: jobId };
     let failure: string | null = null;
     for (const { token } of tokens as { token: string }[]) {
       const result = await this.fcm!.send(token, message, payload);

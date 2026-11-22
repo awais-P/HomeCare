@@ -6,12 +6,12 @@ import { join } from 'node:path';
 // Checks the database setup on an in-memory Postgres (PGlite + PostGIS) with a minimal stand-in
 // for Supabase's auth schema. Two scenarios:
 //   A. every file in supabase/migrations, in order (what the Supabase CLI would apply)
-//   B. the dashboard scripts SETUP_01..09, each run TWICE, with a user who signed up
+//   B. the dashboard scripts SETUP_01..10, each run TWICE, with a user who signed up
 //      beforehand (what a teammate pastes into the SQL Editor)
 // Run: npm run db:test
 const supabaseDir = join(import.meta.dirname, '..');
 const migrationsDir = join(supabaseDir, 'migrations');
-const editorScripts = ['SETUP_01_PROFILES.sql', 'SETUP_02_ADDRESSES_AND_ZONES.sql', 'SETUP_03_PARTNERS.sql', 'SETUP_04_ORDERS_AND_ACCOUNT.sql', 'SETUP_05_SAUDA_LIVE.sql', 'SETUP_06_USTAAD.sql', 'SETUP_07_CHAT.sql', 'SETUP_08_SAFETY.sql', 'SETUP_09_ASSISTANT.sql'].map((f) =>
+const editorScripts = ['SETUP_01_PROFILES.sql', 'SETUP_02_ADDRESSES_AND_ZONES.sql', 'SETUP_03_PARTNERS.sql', 'SETUP_04_ORDERS_AND_ACCOUNT.sql', 'SETUP_05_SAUDA_LIVE.sql', 'SETUP_06_USTAAD.sql', 'SETUP_07_CHAT.sql', 'SETUP_08_SAFETY.sql', 'SETUP_09_ASSISTANT.sql', 'SETUP_10_ONE_APP.sql'].map((f) =>
   readFileSync(join(supabaseDir, f), 'utf8'),
 );
 
@@ -499,6 +499,11 @@ async function checkSaudaLive(db) {
   });
   for (const r of [r1, r2]) await asUser(r, () => db.query(`select register_push_token($1, 'partner', 'android')`, [`rider-token-${r}`]));
   ok((await db.query(`select count(*)::int n from push_tokens`)).rows[0].n >= 3, 'push tokens saved (re-registering does not duplicate)');
+  // One app: a phone registered while in customer mode still gets partner-mode notifications.
+  await db.query(`select enqueue_notification($1, 'partner', 'one_app_probe', null, '{}')`, [customer]);
+  ok((await db.query(`select count(*)::int n from notification_outbox where user_id = $1 and app = 'partner' and kind = 'one_app_probe'`, [customer])).rows[0].n === 1,
+    'partner notification queued for a phone registered in customer mode (one app)');
+  await db.query(`delete from notification_outbox where kind = 'one_app_probe'`);
 
   // Voice-note order -> automatic offer to the nearest rider
   let o1, o2, addressId;
@@ -1236,7 +1241,7 @@ console.log('\n== A. supabase/migrations');
 }
 
 // --- B. SQL editor scripts, each run twice ------------------------------------------------
-console.log('\n== B. SETUP_01..09 (each run twice, with an earlier signup)');
+console.log('\n== B. SETUP_01..10 (each run twice, with an earlier signup)');
 {
   const db = await freshDb();
   const early = (await db.query(`insert into auth.users (phone) values ('923450000000') returning id`)).rows[0].id;

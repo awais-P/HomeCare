@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { formatE164ForDisplay, normalizePakistaniMobile } from '@homecare/shared/phone';
 
 import { supabase } from './supabase';
+import { LogoTile, Wordmark } from './logo';
 
 /** Phone + SMS code sign-in (same accounts as the apps). Only admins get past the next check. */
 export function Login() {
@@ -41,7 +42,7 @@ export function Login() {
     <div className="login">
       <div className="card login-card">
         <div className="brand">
-          <span className="brand-mark">⌂</span> HomeCare Admin
+          <LogoTile size={32} /> <Wordmark suffix="Admin" />
         </div>
         {phone ? (
           <form onSubmit={verify} className="stack">

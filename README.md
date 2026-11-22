@@ -75,8 +75,8 @@ Sign in with a Supabase **test number** (e.g. `0300 1234567` / code `123456`) â€
 > The app uses native modules (SQLite storage, keyboard controller), so it runs as a development build
 > (`npm run android`), not in Expo Go.
 
-**Standalone APKs to copy to phones** (no laptop needed afterwards): `npm run apk` (customer) and
-`npm run partner:apk` (partner). Setup and a two-phone test errand: [docs/PHONE_TESTING.md](docs/PHONE_TESTING.md).
+**Standalone APK to copy to phones** (no laptop needed afterwards): `npm run apk`. One app for
+customers, riders and ustaads (partner mode is switched on from Account). Setup and a two-phone test errand: [docs/PHONE_TESTING.md](docs/PHONE_TESTING.md).
 
 ### Backend (API)
 
@@ -91,11 +91,9 @@ npm run api
 
 | Script              | What it does                         |
 | ------------------- | ------------------------------------ |
-| `npm run android`   | Build and launch the customer app on Android |
-| `npm run partner:android` | Build and launch the partner app on Android |
-| `npm run apk`       | Build the customer app as a standalone APK |
-| `npm run partner:apk` | Build the partner app as a standalone APK |
-| `npm run partner`   | Start the partner app's dev server   |
+| `npm run android`   | Build and launch the app on Android  |
+| `npm run apk`       | Build the app as a standalone APK    |
+| `npm run brand:assets` | Regenerate app icons, splash and favicons from the logo |
 | `npm run admin`     | Start the admin panel at http://localhost:5173 |
 | `npm run admin:build` | Build the admin panel for hosting  |
 | `npm run site`      | Start the public website (legal pages, live tracking links) at http://localhost:5174 |

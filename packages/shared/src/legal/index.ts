@@ -192,7 +192,7 @@ const deleteAccount: LegalDoc = {
     {
       heading: 'In the app',
       bullets: [
-        'Open the HomeCare (or HomeCare Partner) app and sign in.',
+        'Open the HomeCare app and sign in.',
         'Go to Account → Delete account.',
         'Confirm. Your account is deleted straight away and you are signed out.',
       ],

@@ -8,6 +8,8 @@ import { useI18n, useRowDirection } from '@homecare/shared/i18n';
 import type { AppLanguage } from '@homecare/shared/lib';
 import { radius, spacing, useColors } from '@homecare/shared/theme';
 
+import { switchToPartnerMode } from '@/features/mode/switch-mode';
+
 export default function AccountScreen() {
   const { t, language, setLanguage } = useI18n();
   const { profile, updateProfile, signOut } = useAuth();
@@ -49,6 +51,10 @@ export default function AccountScreen() {
             ) : null}
           </View>
         </Card>
+
+        <View style={[styles.group, { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }]}>
+          <ListItem icon="briefcase-outline" title={t('mode.toPartner')} subtitle={t('mode.toPartnerHint')} onPress={switchToPartnerMode} />
+        </View>
 
         <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <ListItem icon="person-outline" title={t('account.editProfile')} onPress={() => router.push('/edit-profile')} />

@@ -1,3 +1,7 @@
+// Defines the partner background-location task before anything else (Android may start the app
+// headless to deliver a location while the phone is locked).
+import '@/features/partner/background-location';
+
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -22,7 +26,7 @@ export default function RootLayout() {
  * Route groups are unlocked by the auth gate:
  *   signedOut    → (auth)        welcome, phone, verify
  *   needsProfile → (onboarding)  profile-setup
- *   ready        → (app)         tabs, addresses, edit-profile
+ *   ready        → (app)         customer mode (tabs, orders, bookings) or partner mode (/partner)
  * When the gate changes (sign in, profile saved, sign out) Expo Router moves the user automatically.
  */
 function RootNavigator() {

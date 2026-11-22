@@ -31,6 +31,7 @@ const en = {
   'welcome.tagline': 'Everything you need, at your doorstep.',
   'welcome.area': 'Now in Islamabad & Rawalpindi',
   'welcome.cta': 'Continue with phone number',
+  'welcome.partnerHint': 'Rider or ustaad? Sign in, then switch to partner mode to earn.',
   'welcome.terms': 'By continuing you agree to our Terms of Service and Privacy Policy.',
 
   'phone.title': "What's your phone number?",
@@ -161,7 +162,12 @@ const en = {
   'address.errors.outside': 'This spot is outside the areas we serve. Move the pin or join the waitlist.',
   'address.errors.limit': 'You can save up to 20 addresses. Delete one to add another.',
 
-  'partner.appName': 'HomeCare Partner',
+  'mode.toPartner': 'Earn with HomeCare',
+  'mode.toPartnerHint': 'Switch to partner mode: deliver errands or work as an ustaad',
+  'mode.toCustomer': 'Switch to customer mode',
+  'mode.toCustomerHint': 'Order and book for yourself. You will go offline.',
+  'mode.partnerTitle': 'Partner mode',
+  'partner.appName': 'HomeCare',
   'partner.welcome.tagline': 'Earn with HomeCare',
   'partner.welcome.subtitle': 'Deliver errands or fix homes in Islamabad & Rawalpindi.',
   'partner.welcome.rider': 'Ride with us',
@@ -623,6 +629,7 @@ const ur: Translations = {
   'welcome.tagline': 'ہر ضرورت، آپ کی دہلیز پر۔',
   'welcome.area': 'اب اسلام آباد اور راولپنڈی میں',
   'welcome.cta': 'فون نمبر کے ساتھ جاری رکھیں',
+  'welcome.partnerHint': 'رائیڈر یا استاد؟ سائن اِن کریں، پھر کمانے کے لیے پارٹنر موڈ پر جائیں۔',
   'welcome.terms': 'جاری رکھ کر آپ ہماری شرائطِ استعمال اور پرائیویسی پالیسی سے اتفاق کرتے ہیں۔',
 
   'phone.title': 'آپ کا فون نمبر کیا ہے؟',
@@ -754,7 +761,12 @@ const ur: Translations = {
   'address.errors.outside': 'یہ جگہ ہمارے سروس ایریا سے باہر ہے۔ پن ہلائیں یا ویٹ لسٹ میں شامل ہوں۔',
   'address.errors.limit': 'آپ زیادہ سے زیادہ 20 پتے محفوظ کر سکتے ہیں۔ نیا پتہ شامل کرنے کے لیے ایک حذف کریں۔',
 
-  'partner.appName': 'ہوم کیئر پارٹنر',
+  'mode.toPartner': 'ہوم کیئر کے ساتھ کمائیں',
+  'mode.toPartnerHint': 'پارٹنر موڈ پر جائیں: سودا پہنچائیں یا بطور استاد کام کریں',
+  'mode.toCustomer': 'کسٹمر موڈ پر جائیں',
+  'mode.toCustomerHint': 'اپنے لیے آرڈر اور بکنگ کریں۔ آپ آف لائن ہو جائیں گے۔',
+  'mode.partnerTitle': 'پارٹنر موڈ',
+  'partner.appName': 'ہوم کیئر',
   'partner.welcome.tagline': 'ہوم کیئر کے ساتھ کمائیں',
   'partner.welcome.subtitle': 'اسلام آباد اور راولپنڈی میں سودا پہنچائیں یا گھروں کی مرمت کریں۔',
   'partner.welcome.rider': 'رائیڈر بنیں',

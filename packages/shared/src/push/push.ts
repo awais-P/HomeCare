@@ -7,7 +7,7 @@ import { addBeforeSignOut } from '../auth/auth-provider';
 import { supabase } from '../lib';
 
 export type PushApp = 'customer' | 'partner';
-export type PushData = { kind?: string; order_id?: string; job_id?: string };
+export type PushData = { kind?: string; app?: 'customer' | 'partner'; order_id?: string; job_id?: string };
 
 let currentToken: string | null = null;
 
@@ -83,6 +83,7 @@ export function usePushNotifications(app: PushApp, routeFor: (data: PushData) =>
     if (!last || last.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     const href = routeRef.current((last.notification.request.content.data ?? {}) as PushData);
     void Notifications.clearLastNotificationResponseAsync();
-    if (href) router.push(href);
+    // Next tick: `routeFor` may switch the app mode first, and the screen guards must see it.
+    if (href) setTimeout(() => router.push(href), 0);
   }, [last]);
 }

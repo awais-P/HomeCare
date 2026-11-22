@@ -7,8 +7,11 @@ import { radius, spacing, useColors } from '../theme';
 
 import { AppText } from './app-text';
 
-/** Small pill that switches between English and Urdu, labelled with the *other* language. */
-export function LanguageToggle({ onChange }: { onChange?: (language: AppLanguage) => void }) {
+/**
+ * Small pill that switches between English and Urdu, labelled with the *other* language.
+ * `onBrand` is the see-through version for the blue brand background.
+ */
+export function LanguageToggle({ onChange, onBrand = false }: { onChange?: (language: AppLanguage) => void; onBrand?: boolean }) {
   const { language, setLanguage, t } = useI18n();
   const colors = useColors();
   const next: AppLanguage = language === 'en' ? 'ur' : 'en';
@@ -24,10 +27,12 @@ export function LanguageToggle({ onChange }: { onChange?: (language: AppLanguage
       hitSlop={8}
       style={({ pressed }) => [
         styles.pill,
-        { borderColor: colors.border, backgroundColor: pressed ? colors.surfaceAlt : colors.surface },
+        onBrand
+          ? { borderColor: 'rgba(255,255,255,0.35)', backgroundColor: pressed ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.12)' }
+          : { borderColor: colors.border, backgroundColor: pressed ? colors.surfaceAlt : colors.surface },
       ]}>
-      <Ionicons name="language" size={16} color={colors.textMuted} />
-      <AppText variant="label" color="text" align="center">
+      <Ionicons name="language" size={16} color={onBrand ? colors.onBrand : colors.textMuted} />
+      <AppText variant="label" color={onBrand ? 'onBrand' : 'text'} align="center">
         {t(`lang.${next}`)}
       </AppText>
     </Pressable>

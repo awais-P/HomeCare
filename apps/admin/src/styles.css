@@ -1,39 +1,39 @@
 :root {
-  --primary: #0b7a55;
-  --primary-soft: #e3f4ec;
+  --primary: #1f4fa3;
+  --primary-soft: #e6eefa;
   --danger: #d92d20;
   --danger-soft: #fee4e2;
-  --sauda: #d97706;
-  --sauda-soft: #fef3c7;
-  --ustaad: #2563eb;
-  --ustaad-soft: #dbeafe;
-  --bg: #f6f8f7;
+  --sauda: #a65e00;
+  --sauda-soft: #fef1d6;
+  --ustaad: #6e4bd8;
+  --ustaad-soft: #eee9fc;
+  --bg: #f3f6fb;
   --surface: #ffffff;
-  --surface-alt: #eef2f0;
-  --border: #e1e6e3;
-  --text: #0f1a15;
-  --muted: #56625c;
+  --surface-alt: #eaf0fa;
+  --border: #dce4f0;
+  --text: #0f2a5a;
+  --muted: #5b6b88;
   --radius: 12px;
   color-scheme: light dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --primary: #34c38f;
-    --primary-soft: #0f2e23;
+    --primary: #6b9bf0;
+    --primary-soft: #16294d;
     --danger: #f97066;
     --danger-soft: #3b1512;
-    --sauda: #fbbf24;
-    --sauda-soft: #3a2a07;
-    --ustaad: #60a5fa;
-    --ustaad-soft: #10233f;
-    --bg: #0a0f0d;
-    --surface: #131a17;
-    --surface-alt: #1a2420;
-    --border: #24302b;
-    --text: #ecf2ef;
-    --muted: #a3afa9;
+    --sauda: #f5b847;
+    --sauda-soft: #3a2a0b;
+    --ustaad: #a58bf5;
+    --ustaad-soft: #251c47;
+    --bg: #0b1426;
+    --surface: #121e36;
+    --surface-alt: #18264a;
+    --border: #243556;
+    --text: #eaf0fa;
+    --muted: #9fb0cf;
   }
 }
 
@@ -53,7 +53,9 @@ h3 { margin: 8px 0 0; font-size: 16px; }
 .login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
 .login-card { width: min(380px, 100%); }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; }
-.brand-mark { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--primary); color: #fff; }
+.wordmark { font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+.wordmark-care { color: #f5a623; }
+.wordmark-suffix { font-weight: 600; color: var(--muted); }
 .login-card .brand { margin-bottom: 20px; }
 
 .label { font-weight: 600; font-size: 14px; color: var(--muted); }
@@ -105,8 +107,8 @@ h3 { margin: 8px 0 0; font-size: 16px; }
 .map-wrap { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
 .map { width: 100%; height: 100%; }
 .map-marker { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); cursor: pointer; }
-.map-marker.role-rider { background: #d97706; }
-.map-marker.role-ustaad { background: #2563eb; }
+.map-marker.role-rider { background: #f5a623; color: #0f2a5a; }
+.map-marker.role-ustaad { background: #6e4bd8; }
 
 @media (max-width: 800px) {
   .split { grid-template-columns: 1fr; height: auto; }

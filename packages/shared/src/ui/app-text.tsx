@@ -1,7 +1,15 @@
 import { Text, type TextProps, type TextStyle } from 'react-native';
 
 import { useI18n } from '../i18n/i18n-provider';
-import { typography, URDU_LINE_HEIGHT_FACTOR, useColors, type ColorToken, type TypographyVariant } from '../theme';
+import {
+  fonts,
+  typography,
+  typographyWeight,
+  URDU_LINE_HEIGHT_FACTOR,
+  useColors,
+  type ColorToken,
+  type TypographyVariant,
+} from '../theme';
 
 export type AppTextProps = TextProps & {
   variant?: TypographyVariant;
@@ -11,7 +19,7 @@ export type AppTextProps = TextProps & {
 
 /**
  * The only text component screens should use. Applies the type scale, theme colors and,
- * for Urdu, right-to-left alignment with taller lines.
+ * for Urdu, right-to-left alignment, the Nastaliq font and taller lines.
  */
 export function AppText({ variant = 'body', color = 'text', align, style, ...rest }: AppTextProps) {
   const colors = useColors();
@@ -27,7 +35,10 @@ export function AppText({ variant = 'body', color = 'text', align, style, ...res
           textAlign: align ?? (isRTL ? 'right' : 'left'),
           writingDirection: isRTL ? 'rtl' : 'ltr',
         },
-        isRTL && { lineHeight: Math.round(type.lineHeight * URDU_LINE_HEIGHT_FACTOR) },
+        isRTL && {
+          fontFamily: fonts.urdu[typographyWeight[variant]],
+          lineHeight: Math.round(type.lineHeight * URDU_LINE_HEIGHT_FACTOR),
+        },
         style,
       ]}
       {...rest}

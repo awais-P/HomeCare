@@ -1,5 +1,13 @@
 import '../lib/supabase';
 
+import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-urdu/400Regular';
+import { NotoNastaliqUrdu_700Bold } from '@expo-google-fonts/noto-nastaliq-urdu/700Bold';
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
+import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
+import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo, type ReactNode } from 'react';
@@ -14,8 +22,24 @@ import { AuthProvider, useAuth, type AuthGate } from './auth-provider';
 
 void SplashScreen.preventAutoHideAsync();
 
-/** Everything both apps wrap their root layout in: safe areas, keyboard, language, sign-in. */
+/** Brand fonts (names match `fonts` in theme/tokens.ts). */
+const FONT_FILES = {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+  NotoNastaliqUrdu_400Regular,
+  NotoNastaliqUrdu_700Bold,
+};
+
+/**
+ * Everything the app wraps its root layout in: brand fonts, safe areas, keyboard, language, sign-in.
+ * The splash screen stays up until the fonts are ready (if they fail, the system font is used).
+ */
 export function AppProviders({ children }: { children: ReactNode }) {
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
+  if (!fontsLoaded && !fontError) return null;
   return (
     <SafeAreaProvider>
       <KeyboardProvider>

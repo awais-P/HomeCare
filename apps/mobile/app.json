@@ -8,12 +8,11 @@
     "scheme": "homecare",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "pk.homecare.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1F4FA3",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -30,9 +29,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#1F4FA3",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#1F4FA3",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       "expo-sqlite",
@@ -41,29 +44,35 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "HomeCare uses your location to put the pin on your door and show riders and ustaads where to come."
+          "locationWhenInUsePermission": "HomeCare uses your location to put the pin on your door, show riders and ustaads where to come, and — in partner mode — offer you nearby jobs.",
+          "locationAlwaysAndWhenInUsePermission": "In partner mode, HomeCare shares your location while you are online, including when the phone is locked, so customers can see you on the map and you receive nearby jobs. It stops when you go offline.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "HomeCare uses the camera to photograph your shopping list.",
-          "photosPermission": "HomeCare lets you attach photos of your shopping list from your gallery."
+          "cameraPermission": "HomeCare uses the camera to photograph your shopping list or a problem at home, and in partner mode your CNIC, a verification selfie and shop bills.",
+          "photosPermission": "HomeCare lets you attach photos from your gallery."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "HomeCare uses the microphone to record your shopping list as a voice note."
+          "microphonePermission": "HomeCare uses the microphone for voice notes, talking to your assistant and chat voice messages."
         }
       ],
       [
         "expo-notifications",
         {
-          "color": "#0B7A55",
+          "color": "#1F4FA3",
+          "icon": "./assets/images/notification-icon.png",
           "defaultChannel": "orders"
         }
-      ]
+      ],
+      "../../plugins/with-android-cmake.js"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -6,7 +6,6 @@ export { CollapsibleSheet, type CollapsibleSheetProps } from './collapsible-shee
 export {
   Avatar,
   Badge,
-  BrandMark,
   Chip,
   Divider,
   EmptyState,
@@ -22,3 +21,4 @@ export { Screen, type ScreenProps } from './screen';
 export { TextField, type TextFieldProps } from './text-field';
 export { BackHeader } from './back-header';
 export { LanguageToggle } from './language-toggle';
+export { BrandMark, LogoMark, LogoTile, Wordmark } from './logo';

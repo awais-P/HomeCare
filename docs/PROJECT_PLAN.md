@@ -253,7 +253,7 @@ the app works with them until the team confirms or changes them.
 | # | Decision | Needed by | Starting proposal |
 | --- | --- | --- | --- |
 | D1 | Exact pilot sectors | P2 | 4–6 dense sectors where we can recruit partners |
-| D2 | One app for riders and ustaads, or two | P3 | One partner app with a role choice |
+| D2 | One app for riders and ustaads, or two | P3 | One partner app with a role choice. **Changed 2026-11-22:** a single HomeCare app for customers and partners, with a partner mode (like inDrive) — one download and store listing. Background location is asked for only in partner mode. |
 | D3 | Delivery fee bands | P4 | e.g. Rs 150 up to 3 km, Rs 250 up to 6 km |
 | D4 | Max order value a rider fronts in cash | P4 | e.g. Rs 5,000; above that, customer pays the shop directly |
 | D5 | Commission per job | P4 | e.g. 10–15% of delivery fee / labour |
