@@ -18,6 +18,7 @@ Run these files **in order**, each in its own new query. Each is safe to run aga
 | 8 | [`supabase/SETUP_08_SAFETY.sql`](../supabase/SETUP_08_SAFETY.sql) | SOS alerts, share-trip links, women-first preference, disputes, rating moderation (P7) | `columns_ok`, `sos_ok`, `sharing_ok`, `disputes_ok`, `moderation_ok`, `actions_ok` |
 | 9 | [`supabase/SETUP_09_ASSISTANT.sql`](../supabase/SETUP_09_ASSISTANT.sql) | Voice assistant: assistant name and a daily limit per person (then deploy the function: `docs/VOICE_ASSISTANT.md`) | `name_ok`, `limit_ok`, `quota_ok` |
 | 10 | [`supabase/SETUP_10_ONE_APP.sql`](../supabase/SETUP_10_ONE_APP.sql) | One app for customers and partners: partner notifications reach the phone in either mode, admins get one alert each | `one_app_ok` |
+| 11 | [`supabase/SETUP_11_SIGNUP_AND_NEARBY.sql`](../supabase/SETUP_11_SIGNUP_AND_NEARBY.sql) | Sign-up with Google / email / phone (date of birth + CNIC, one account per CNIC), riders near you on the map, the rider card after acceptance (then switch on Google and email: `docs/SIGN_IN_PROVIDERS.md`) | `identity_ok`, `rules_ok`, `nearby_ok` |
 
 Scripts build on each other. If you ever run an older one again, run the later ones again after it
 (for example `SETUP_08` updates two functions from `SETUP_05` and `SETUP_06`).

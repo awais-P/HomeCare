@@ -374,6 +374,8 @@ export type Database = {
           prefer_female_partner: boolean;
           /** The name the customer gave their voice assistant, e.g. Jack. */
           assistant_name: string | null;
+          /** Date of birth and CNIC given (stored privately in identities). */
+          identity_done: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -675,6 +677,24 @@ export type Database = {
       };
       remove_rating: { Args: { p_reason: string; p_order?: string; p_job?: string }; Returns: undefined };
       assistant_take_quota: { Args: Record<string, never>; Returns: number };
+      assigned_partner: {
+        Args: { p_kind: 'order' | 'job'; p_id: string };
+        Returns: {
+          name: string | null;
+          phone: string | null;
+          vehicle_type: string | null;
+          vehicle_number: string | null;
+          rating_avg: number | null;
+          rating_count: number;
+          completed: number;
+          member_since: string;
+        }[];
+      };
+      save_identity: { Args: { p_date_of_birth: string; p_cnic: string }; Returns: undefined };
+      nearby_partners: {
+        Args: { lat: number; lng: number; p_role?: 'rider' | 'ustaad' };
+        Returns: { latitude: number; longitude: number; busy: boolean }[];
+      };
       partner_ratings: {
         Args: Record<string, never>;
         Returns: { partner_id: string; rating_avg: number; rating_count: number; low: boolean }[];

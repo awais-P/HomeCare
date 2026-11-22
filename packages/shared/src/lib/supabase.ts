@@ -27,6 +27,8 @@ export const supabase = createClient<Database>(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
+      // Google sign-in returns a one-time code the app exchanges for a session (PKCE).
+      flowType: 'pkce',
     },
   },
 );

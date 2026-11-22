@@ -30,7 +30,7 @@ If a phone still has the old separate *HomeCare Partner* app (`pk.homecare.partn
   (they are baked into the APK when it is built; change them → rebuild).
 - Optional, for push notifications: `apps/mobile/google-services.json`
   (`docs/PUSH_NOTIFICATIONS.md`).
-- Supabase: run `SETUP_01` … `SETUP_10` in order (`docs/SUPABASE_SETUP.md`), add test phone numbers,
+- Supabase: run `SETUP_01` … `SETUP_11` in order (`docs/SUPABASE_SETUP.md`), add test phone numbers,
   make yourself an admin. For the voice assistant also deploy its function (`docs/VOICE_ASSISTANT.md`).
 
 ## Build and install

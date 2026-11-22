@@ -7,6 +7,9 @@ export type AppMapHandle = {
   flyTo: (center: LatLng, zoom?: number) => void;
 };
 
+/** A partner online nearby, as returned by the nearby_partners database function (no names or ids). */
+export type NearbyPartner = LatLng & { busy: boolean; kind: 'rider' | 'ustaad' };
+
 export type AppMapProps = {
   initialCenter: LatLng;
   initialZoom?: number;
@@ -16,6 +19,8 @@ export type AppMapProps = {
   marker?: LatLng | null;
   /** The rider on their way (a round bike badge), e.g. on the order screen. */
   rider?: LatLng | null;
+  /** Online riders / ustaads near the customer (small badges; busy ones are faded). */
+  nearby?: NearbyPartner[];
   /** Shows the blue "you are here" dot (needs location permission). */
   showUserLocation?: boolean;
   /** Tap on the map (not a drag). */

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { useNearbyPartners } from '@homecare/shared/map';
 import { errorMessageKey, useAuth } from '@homecare/shared/auth';
 import { useI18n, useRowDirection, type TranslationKey } from '@homecare/shared/i18n';
 import { TRADE_ICON, TRADE_KEY, TRADES } from '@homecare/shared/jobs';
@@ -14,6 +15,7 @@ import { radius, spacing, useColors } from '@homecare/shared/theme';
 import { AppText, BackHeader, Button, Card, ChoiceChips, IconCircle, InlineMessage, Screen, TextField } from '@homecare/shared/ui';
 
 import { useAddresses } from '@/features/addresses/addresses-provider';
+import { AvailabilityCard } from '@/features/home/availability';
 import { addressSummary, addressTitle, LABEL_ICON } from '@/features/addresses/labels';
 import { createJob, jobErrorKey, myFavourites, uploadProblemPhoto, ustaadPricing } from '@/features/jobs/api';
 import { hourLabel, slotDays, slotTime } from '@/features/jobs/slots';
@@ -29,6 +31,7 @@ export default function NewJobScreen() {
   const row = useRowDirection();
   const { session } = useAuth();
   const { selected } = useAddresses();
+  const nearby = useNearbyPartners(selected ? { latitude: selected.latitude, longitude: selected.longitude } : null, 'ustaad');
 
   const [trade, setTrade] = useState<UstaadTrade>(
     TRADES.includes(params.trade as UstaadTrade) ? (params.trade as UstaadTrade) : 'plumber',
@@ -272,6 +275,9 @@ export default function NewJobScreen() {
               </View>
               <Ionicons name="chevron-down" size={20} color={colors.primary} />
             </Card>
+          ) : null}
+          {selected ? (
+            <AvailabilityCard center={{ latitude: selected.latitude, longitude: selected.longitude }} state={nearby} kind="ustaad" />
           ) : (
             <Button label={t('order.new.noAddress')} variant="outline" icon="location-outline" onPress={() => router.push('/address/pick')} />
           )}

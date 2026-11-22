@@ -9,9 +9,10 @@ import { useAddresses } from '@/features/addresses/addresses-provider';
 import { addressSummary, addressTitle, LABEL_ICON } from '@/features/addresses/labels';
 import { setLocationDraft } from '@/features/addresses/location-draft';
 import { useAuth } from '@homecare/shared/auth';
+import { AvailabilityLine } from '@/features/home/availability';
 import { ServiceTile } from '@/features/home/service-tile';
 import { getDeviceLocation } from '@homecare/shared/location';
-import { AppMap, type AppMapHandle, DEFAULT_CENTER } from '@homecare/shared/map';
+import { AppMap, type AppMapHandle, DEFAULT_CENTER, useNearbyPartners } from '@homecare/shared/map';
 import { useI18n, useRowDirection } from '@homecare/shared/i18n';
 import { radius, spacing, useColors } from '@homecare/shared/theme';
 
@@ -41,6 +42,8 @@ export default function HomeScreen() {
   }, [selectedLat, selectedLng]);
 
   const marker = selectedLat !== undefined && selectedLng !== undefined ? { latitude: selectedLat, longitude: selectedLng } : null;
+  // Riders online around the delivery address, like the cars around you in inDrive.
+  const nearby = useNearbyPartners(marker ?? initialCenter, 'rider');
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? '';
   const otherPlaces = addresses.filter((a) => a.id !== selected?.id).slice(0, 2);
 
@@ -67,6 +70,7 @@ export default function HomeScreen() {
         initialCenter={initialCenter}
         zones={zones}
         marker={marker}
+        nearby={nearby.partners}
         showUserLocation={showUserLocation}
         bottomInset={sheetHeight}
         onPress={() => setExpanded(false)}
@@ -89,6 +93,13 @@ export default function HomeScreen() {
         <View style={styles.logoShadow} pointerEvents="none">
           <LogoTile size={40} />
         </View>
+      </View>
+
+      {/* Who can deliver right now */}
+      <View
+        style={[styles.availability, { top: insets.top + spacing.sm + 52, backgroundColor: colors.surface, borderColor: colors.border }]}
+        pointerEvents="none">
+        <AvailabilityLine state={nearby} kind="rider" />
       </View>
 
       {/* Locate me, floating just above the sheet */}
@@ -222,6 +233,20 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', paddingHorizontal: spacing.lg },
+  availability: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
   logoShadow: { borderRadius: 9, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   greeting: {
     alignItems: 'center',

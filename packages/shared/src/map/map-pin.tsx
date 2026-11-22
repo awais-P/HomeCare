@@ -29,7 +29,33 @@ export function RiderBadge() {
   );
 }
 
+/** A partner online nearby: a small badge (faded while they are busy with a job). */
+export function NearbyBadge({ kind, busy }: { kind: 'rider' | 'ustaad'; busy: boolean }) {
+  const colors = useColors();
+  const tint = kind === 'rider' ? colors.sauda : colors.ustaad;
+  return (
+    <View
+      style={[styles.nearby, { backgroundColor: tint, borderColor: colors.surface, opacity: busy ? 0.45 : 1 }]}
+      pointerEvents="none">
+      <Ionicons name={kind === 'rider' ? 'bicycle' : 'construct'} size={13} color={colors.onPrimary} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  nearby: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+  },
   rider: {
     width: 36,
     height: 36,

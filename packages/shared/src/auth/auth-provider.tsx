@@ -1,4 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import {
   createContext,
   useCallback,
@@ -19,7 +21,10 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
  * Where the user is in the sign-in journey. The root layout uses this to decide which
  * route group (auth / onboarding / app) is reachable.
  */
-export type AuthGate = 'loading' | 'signedOut' | 'needsProfile' | 'ready' | 'profileError';
+export type AuthGate = 'loading' | 'signedOut' | 'needsPhone' | 'needsProfile' | 'ready' | 'profileError';
+
+/** Where Google sends the user back to (a deep link into the app; see app/auth-callback.tsx). */
+export const AUTH_CALLBACK_PATH = 'auth-callback';
 
 type AuthContextValue = {
   gate: AuthGate;
@@ -29,6 +34,16 @@ type AuthContextValue = {
   sendOtp: (phoneE164: string) => Promise<void>;
   /** Verifies the SMS code and signs in. Throws a Supabase error on failure. */
   verifyOtp: (phoneE164: string, code: string) => Promise<void>;
+  /** Emails a 6-digit sign-in code (creates the account if needed). */
+  sendEmailOtp: (email: string) => Promise<void>;
+  verifyEmailOtp: (email: string, code: string) => Promise<void>;
+  /** Opens Google sign-in in the browser. Resolves false if the user closed it. */
+  signInWithGoogle: () => Promise<boolean>;
+  /** Email / Google accounts: texts a code to add a phone number (required). */
+  sendLinkPhoneOtp: (phoneE164: string) => Promise<void>;
+  verifyLinkPhoneOtp: (phoneE164: string, code: string) => Promise<void>;
+  /** Saves date of birth and CNIC (once). Throws a Postgres error such as cnic_taken. */
+  saveIdentity: (dateOfBirth: string, cnic: string) => Promise<void>;
   /** Updates the signed-in user's profile. Throws on failure. */
   updateProfile: (patch: ProfileUpdate) => Promise<Profile>;
   retryProfile: () => void;
@@ -135,9 +150,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const gate: AuthGate = useMemo(() => {
     if (!sessionLoaded) return 'loading';
     if (!session) return 'signedOut';
+    // Everyone needs a verified phone (riders and ustaads call on it), like inDrive.
+    if (!session.user.phone) return 'needsPhone';
     if (!currentProfile) return 'loading';
     if (currentProfile.status === 'error') return 'profileError';
-    return currentProfile.profile.full_name ? 'ready' : 'needsProfile';
+    const p = currentProfile.profile;
+    return p.full_name && p.identity_done ? 'ready' : 'needsProfile';
   }, [sessionLoaded, session, currentProfile]);
 
   const sendOtp = useCallback(async (phoneE164: string) => {
@@ -149,6 +167,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.verifyOtp({ phone: phoneE164, token: code, type: 'sms' });
     if (error) throw error;
   }, []);
+
+  const sendEmailOtp = useCallback(async (email: string) => {
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (error) throw error;
+  }, []);
+
+  const verifyEmailOtp = useCallback(async (email: string, code: string) => {
+    const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
+    if (error) throw error;
+  }, []);
+
+  const signInWithGoogle = useCallback(async () => {
+    const redirectTo = Linking.createURL(AUTH_CALLBACK_PATH);
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+    });
+    if (error) throw error;
+    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+    if (result.type !== 'success') return false;
+    const { queryParams } = Linking.parse(result.url);
+    const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
+    if (!code) throw new Error(String(queryParams?.error_description ?? 'google_failed'));
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+    if (exchangeError) throw exchangeError;
+    return true;
+  }, []);
+
+  const sendLinkPhoneOtp = useCallback(async (phoneE164: string) => {
+    const { error } = await supabase.auth.updateUser({ phone: phoneE164 });
+    if (error) throw error;
+  }, []);
+
+  const verifyLinkPhoneOtp = useCallback(async (phoneE164: string, code: string) => {
+    const { error } = await supabase.auth.verifyOtp({ phone: phoneE164, token: code, type: 'phone_change' });
+    if (error) throw error;
+    // The session now carries the phone; refresh so the gate sees it straight away.
+    await supabase.auth.refreshSession();
+  }, []);
+
+  const saveIdentity = useCallback(
+    async (dateOfBirth: string, cnic: string) => {
+      if (!userId) throw new Error('Not signed in');
+      const { error } = await supabase.rpc('save_identity', { p_date_of_birth: dateOfBirth, p_cnic: cnic });
+      if (error) throw error;
+      setProfileResult((prev) =>
+        prev?.status === 'ready' && prev.userId === userId ? { ...prev, profile: { ...prev.profile, identity_done: true } } : prev,
+      );
+    },
+    [userId],
+  );
 
   const updateProfile = useCallback(
     async (patch: ProfileUpdate) => {
@@ -188,11 +257,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       sendOtp,
       verifyOtp,
+      sendEmailOtp,
+      verifyEmailOtp,
+      signInWithGoogle,
+      sendLinkPhoneOtp,
+      verifyLinkPhoneOtp,
+      saveIdentity,
       updateProfile,
       retryProfile,
       signOut,
     }),
-    [gate, session, profile, sendOtp, verifyOtp, updateProfile, retryProfile, signOut],
+    [
+      gate,
+      session,
+      profile,
+      sendOtp,
+      verifyOtp,
+      sendEmailOtp,
+      verifyEmailOtp,
+      signInWithGoogle,
+      sendLinkPhoneOtp,
+      verifyLinkPhoneOtp,
+      saveIdentity,
+      updateProfile,
+      retryProfile,
+      signOut,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

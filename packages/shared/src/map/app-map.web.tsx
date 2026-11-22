@@ -13,7 +13,7 @@ import { MAP_STYLES, STREET_ZOOM, type AppMapHandle, type AppMapProps } from './
  * without a phone. Same props and behaviour as the native app-map.tsx.
  */
 export const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(
-  { initialCenter, initialZoom = STREET_ZOOM, zones, marker, rider, showUserLocation, onPress, onMoveStart, onMoveEnd, bottomInset = 0, style },
+  { initialCenter, initialZoom = STREET_ZOOM, zones, marker, rider, nearby, showUserLocation, onPress, onMoveStart, onMoveEnd, bottomInset = 0, style },
   ref,
 ) {
   const containerRef = useRef<ComponentRef<typeof View>>(null);
@@ -132,6 +132,22 @@ export const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(
       badge.remove();
     };
   }, [rider, colors.sauda, colors.surface]);
+
+  // Partners online nearby: small badges, faded while busy.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !nearby?.length) return;
+    const badges = nearby.map((p) => {
+      const element = document.createElement('div');
+      const tint = p.kind === 'rider' ? colors.sauda : colors.ustaad;
+      element.style.cssText =
+        `width:24px;height:24px;border-radius:12px;background:${tint};border:2px solid ${colors.surface};opacity:${p.busy ? 0.45 : 1};` +
+        'box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-size:12px;';
+      element.textContent = p.kind === 'rider' ? '🛵' : '🔧';
+      return new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([p.longitude, p.latitude]).addTo(map);
+    });
+    return () => badges.forEach((b) => b.remove());
+  }, [nearby, colors.sauda, colors.ustaad, colors.surface]);
 
   // maplibre-gl's CSS makes its container `position: relative`, which would override an absolute
   // `style` from the screen, so the map gets its own inner view.

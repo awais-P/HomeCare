@@ -5,11 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { VoiceNotePlayer } from '@homecare/shared/audio';
-import { ChatButton } from '@homecare/shared/chat';
 import { errorMessageKey } from '@homecare/shared/auth';
 import { useI18n, useRowDirection } from '@homecare/shared/i18n';
 import type { Order, OrderEvent, Substitution } from '@homecare/shared/lib';
-import { AppMap } from '@homecare/shared/map';
 import {
   ACTIVE_STATUSES,
   CATEGORY_ICON,
@@ -25,11 +23,12 @@ import { SafetyActions } from '@homecare/shared/safety';
 import { radius, spacing, useColors } from '@homecare/shared/theme';
 import { AppText, BackHeader, Badge, Button, Card, Divider, IconCircle, InlineMessage, Screen } from '@homecare/shared/ui';
 
+import { PartnerCard } from '@/features/tracking/partner-card';
+import { TripMap } from '@/features/tracking/trip-map';
 import {
   answerSubstitution,
   cancelOrder,
   cancellationFee,
-  getContact,
   getOrder,
   listSubstitutions,
   orderErrorKey,
@@ -55,7 +54,6 @@ export default function OrderDetailScreen() {
   const [events, setEvents] = useState<OrderEvent[]>([]);
   const [subs, setSubs] = useState<Substitution[]>([]);
   const [rider, setRider] = useState<RiderSpot | null>(null);
-  const [contact, setContact] = useState<{ name: string | null; phone: string | null } | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [voiceUrl, setVoiceUrl] = useState<string | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -91,7 +89,7 @@ export default function OrderDetailScreen() {
         if (result.order) {
           const o = result.order;
           const live = ACTIVE_STATUSES.includes(o.status);
-          const [nextContact, nextRider] = live ? await Promise.all([getContact(o.id), riderLocation(o.id)]) : [null, null];
+          const nextRider = live ? await riderLocation(o.id) : null;
           const paths = [
             ...o.photo_paths,
             ...(o.bill_photo_path ? [o.bill_photo_path] : []),
@@ -99,7 +97,6 @@ export default function OrderDetailScreen() {
           ];
           const nextUrls = paths.length ? await photoUrls(paths) : {};
           if (!active) return;
-          setContact(nextContact);
           setRider(nextRider);
           setUrls(nextUrls);
         }
@@ -213,6 +210,24 @@ export default function OrderDetailScreen() {
   return (
     <Screen header={<BackHeader title={t('order.detail.title', { code: order.code })} />}>
       <View style={styles.content}>
+        {/* Once a rider accepts: the live map and who is coming, like inDrive */}
+        {riderPoint && home ? (
+          <TripMap
+            partner={riderPoint}
+            home={home}
+            headingToYou={order.status === 'on_the_way'}
+            title={t(STATUS_KEY[order.status])}
+          />
+        ) : null}
+        {order.rider_id && ACTIVE_STATUSES.includes(order.status) ? (
+          <PartnerCard
+            thread={{ kind: 'order', id: order.id }}
+            role="rider"
+            refreshKey={`${order.rider_id}-${order.status}`}
+            onChat={() => router.push({ pathname: '/chat/[kind]/[id]', params: { kind: 'order', id: order.id } })}
+          />
+        ) : null}
+
         {/* Questions from the rider: the most urgent thing on the screen */}
         {pending.length ? (
           <Card style={[styles.block, { borderColor: colors.sauda, borderWidth: 2 }]}>
@@ -300,51 +315,6 @@ export default function OrderDetailScreen() {
             </AppText>
           ) : null}
         </Card>
-
-        {/* Rider on the map */}
-        {riderPoint && home ? (
-          <Card style={styles.mapCard}>
-            <AppMap
-              key={order.rider_id ?? 'rider'}
-              initialCenter={riderPoint}
-              initialZoom={14}
-              marker={home}
-              rider={riderPoint}
-              style={styles.map}
-            />
-            <View style={[styles.mapCaption, { flexDirection: row }]}>
-              <AppText variant="label" style={styles.flex}>
-                {t('order.detail.riderMap')}
-              </AppText>
-              {rider?.seen_at ? (
-                <AppText variant="small" color="textMuted">
-                  {t('order.detail.riderSeen', { time: timeOf(rider.seen_at) })}
-                </AppText>
-              ) : null}
-            </View>
-          </Card>
-        ) : null}
-
-        {/* Rider contact */}
-        {contact?.phone ? (
-          <Card style={[styles.rowCenter, { flexDirection: row }]}>
-            <IconCircle icon="person" size={44} />
-            <View style={styles.flex}>
-              <AppText variant="caption" color="textMuted">
-                {t('order.detail.rider')}
-              </AppText>
-              <AppText variant="bodyStrong">{contact.name ?? ''}</AppText>
-              <AppText variant="small" color="success">
-                ✓ {t('safety.verified')}
-              </AppText>
-            </View>
-            <Button label={t('order.detail.call')} icon="call" size="md" fullWidth={false} onPress={() => void Linking.openURL(`tel:${contact.phone}`)} />
-          </Card>
-        ) : null}
-
-        {order.rider_id ? (
-          <ChatButton thread={{ kind: 'order', id: order.id }} onPress={() => router.push({ pathname: '/chat/[kind]/[id]', params: { kind: 'order', id: order.id } })} />
-        ) : null}
 
         <SafetyActions
           thread={{ kind: 'order', id: order.id }}
@@ -473,9 +443,6 @@ const styles = StyleSheet.create({
   question: { gap: spacing.sm, paddingTop: spacing.xs },
   answers: { gap: spacing.sm },
   subPhoto: { width: '100%', height: 140, borderRadius: radius.md, borderWidth: 1 },
-  mapCard: { padding: 0, overflow: 'hidden' },
-  map: { height: 200 },
-  mapCaption: { alignItems: 'center', gap: spacing.sm, padding: spacing.md },
   photos: { flexWrap: 'wrap', gap: spacing.sm },
   photo: { width: 72, height: 72, borderRadius: radius.md },
   payRow: { alignItems: 'center', gap: spacing.md },

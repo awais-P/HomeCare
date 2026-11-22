@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { useNearbyPartners } from '@homecare/shared/map';
 import { readRecording, useVoiceRecorder } from '@homecare/shared/audio';
 import { errorMessageKey, useAuth } from '@homecare/shared/auth';
 import { useI18n, useRowDirection, type TranslationKey } from '@homecare/shared/i18n';
@@ -14,6 +15,7 @@ import { radius, spacing, useColors } from '@homecare/shared/theme';
 import { AppText, BackHeader, Button, Card, ChoiceChips, IconCircle, InlineMessage, Screen, TextField } from '@homecare/shared/ui';
 
 import { useAddresses } from '@/features/addresses/addresses-provider';
+import { AvailabilityCard } from '@/features/home/availability';
 import { addressSummary, addressTitle, LABEL_ICON } from '@/features/addresses/labels';
 import { baseDeliveryFee, createOrder, orderErrorKey, uploadListPhoto, uploadVoiceNote } from '@/features/orders/api';
 import { VoiceRecorderCard } from '@/features/orders/voice-recorder-card';
@@ -28,6 +30,7 @@ export default function NewOrderScreen() {
   const row = useRowDirection();
   const { session } = useAuth();
   const { selected } = useAddresses();
+  const nearby = useNearbyPartners(selected ? { latitude: selected.latitude, longitude: selected.longitude } : null, 'rider');
 
   const [category, setCategory] = useState<SaudaCategory>(
     SAUDA_CATEGORIES.includes(params.category as SaudaCategory) ? (params.category as SaudaCategory) : 'grocery',
@@ -203,6 +206,9 @@ export default function NewOrderScreen() {
               </View>
               <Ionicons name="chevron-down" size={20} color={colors.primary} />
             </Card>
+          ) : null}
+          {selected ? (
+            <AvailabilityCard center={{ latitude: selected.latitude, longitude: selected.longitude }} state={nearby} kind="rider" />
           ) : (
             <Button label={t('order.new.noAddress')} variant="outline" icon="location-outline" onPress={() => router.push('/address/pick')} />
           )}

@@ -129,13 +129,28 @@ function Conversation({ name }: { name: string }) {
     }
   };
 
+  // Every step can fail on a phone (microphone busy, file unreadable…): always say so on screen.
   const finishTalking = async () => {
-    const uri = await voice.stop();
-    if (!uri || voice.durationMs < 600) {
-      setError('assistant.errors.empty');
-      return;
+    const spokenMs = voice.durationMs;
+    try {
+      const uri = await voice.stop();
+      if (!uri || spokenMs < 600) {
+        setError('assistant.errors.empty');
+        return;
+      }
+      const audio = await readRecordingBase64(uri);
+      await send({ audio });
+    } catch {
+      setError('assistant.errors.recording');
     }
-    await send({ audio: await readRecordingBase64(uri) });
+  };
+
+  const startTalking = async () => {
+    try {
+      await voice.start();
+    } catch {
+      setError('assistant.errors.recording');
+    }
   };
 
   const tooLong = voice.recording && voice.durationMs >= MAX_TALK_MS;
@@ -153,7 +168,7 @@ function Conversation({ name }: { name: string }) {
     else {
       stopSpeaking();
       setError(null);
-      void voice.start();
+      void startTalking();
     }
   };
 
@@ -251,11 +266,11 @@ function Conversation({ name }: { name: string }) {
             </AppText>
           </View>
         ) : null}
-        {error ? <InlineMessage tone="error" message={t(error)} /> : null}
-        {voice.denied ? <InlineMessage tone="error" message={t('voice.denied')} /> : null}
       </ScrollView>
 
       <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+        {error ? <InlineMessage tone="error" message={t(error)} /> : null}
+        {voice.denied ? <InlineMessage tone="error" message={t('voice.denied')} /> : null}
         <Pressable
           onPress={onMic}
           disabled={thinking || placing}

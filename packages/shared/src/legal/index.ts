@@ -114,7 +114,8 @@ const privacy: LegalDoc = {
     {
       heading: '1. Information we collect',
       bullets: [
-        'Account: your mobile number, name, optional email and app language.',
+        'Account: your mobile number, name, date of birth, CNIC number, email (if you sign in with Google or email, or add one) and app language. Your date of birth and CNIC are visible only to you and HomeCare\'s support team; we use them to confirm you are 18 or older and to allow one account per person.',
+        'If you sign in with Google: your name and email address from your Google account.',
         'Addresses: the places you save, including the map location, house and street details, landmarks, directions and, if you book for someone else, their name and number.',
         'Orders: what you order, list photos you add, the shop, bill photos, prices, status history and your rating.',
         'Partners: CNIC number, CNIC photos, a selfie, vehicle details, trades, payout wallet number, and the phone\'s location while online.',
@@ -136,7 +137,9 @@ const privacy: LegalDoc = {
       heading: '3. Who can see it',
       bullets: [
         'The rider or ustaad on your order sees your name, the delivery address and contact details for that order, and only after they accept it.',
-        'Customers see the partner\'s name and verification status, not their CNIC.',
+        'Customers see the partner\'s name, rating, vehicle and verification status, not their CNIC.',
+        'When you order, you see roughly where online partners are near you (no names, positions rounded to about 100 m).',
+        'Your date of birth and CNIC number are seen only by you and HomeCare\'s support team.',
         'CNIC photos and selfies are stored privately. Only the partner and HomeCare\'s verification team can open them.',
         'Service providers that run HomeCare for us: Supabase (database, sign-in and file storage, hosted in the Asia-Pacific region), the SMS provider that sends sign-in codes, and OpenStreetMap-based map and search services.',
         'Authorities, if Pakistani law requires it.',

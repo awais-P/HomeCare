@@ -11,9 +11,14 @@ import type { TranslationKey } from '../../i18n';
 import { isSupabaseConfigured } from '../../lib';
 import { spacing } from '../../theme';
 
-export function PhoneScreen() {
+/**
+ * Phone number step. `signIn`: sign in / sign up with the phone. `link`: an email or Google
+ * account adds its (required) phone number.
+ */
+export function PhoneScreen({ mode = 'signIn' }: { mode?: 'signIn' | 'link' }) {
   const { t } = useI18n();
-  const { sendOtp } = useAuth();
+  const { sendOtp, sendLinkPhoneOtp, signOut } = useAuth();
+  const linking = mode === 'link';
   const [digits, setDigits] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
@@ -33,8 +38,13 @@ export function PhoneScreen() {
     const phone = `${PK_COUNTRY_CODE}${digits}`;
     setSending(true);
     try {
-      await sendOtp(phone);
-      router.push({ pathname: '/verify', params: { phone } });
+      if (linking) {
+        await sendLinkPhoneOtp(phone);
+        router.push({ pathname: '/link-verify', params: { phone } });
+      } else {
+        await sendOtp(phone);
+        router.push({ pathname: '/verify', params: { phone } });
+      }
     } catch (error) {
       setApiError(errorMessageKey(error));
     } finally {
@@ -44,7 +54,7 @@ export function PhoneScreen() {
 
   return (
     <Screen
-      header={<BackHeader />}
+      header={linking ? undefined : <BackHeader />}
       footer={
         <Button
           label={t('phone.sendCode')}
@@ -55,8 +65,8 @@ export function PhoneScreen() {
       }>
       <View style={styles.content}>
         <View style={styles.heading}>
-          <AppText variant="title">{t('phone.title')}</AppText>
-          <AppText color="textMuted">{t('phone.subtitle')}</AppText>
+          <AppText variant="title">{t(linking ? 'link.title' : 'phone.title')}</AppText>
+          <AppText color="textMuted">{t(linking ? 'link.subtitle' : 'phone.subtitle')}</AppText>
         </View>
         <PhoneInput
           label={t('phone.label')}
@@ -72,6 +82,7 @@ export function PhoneScreen() {
         />
         {apiError ? <InlineMessage tone="error" message={t(apiError)} /> : null}
         <InlineMessage tone="info" message={t('phone.privacy')} />
+        {linking ? <Button label={t('link.otherAccount')} variant="ghost" size="md" onPress={() => void signOut()} /> : null}
       </View>
     </Screen>
   );

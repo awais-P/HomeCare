@@ -3,7 +3,7 @@ import { forwardRef, useImperativeHandle, useRef } from 'react';
 
 import { useColors, useColorSchemeName } from '../theme';
 
-import { MapPin, RiderBadge } from './map-pin';
+import { MapPin, NearbyBadge, RiderBadge } from './map-pin';
 import { MAP_STYLES, STREET_ZOOM, type AppMapHandle, type AppMapProps } from './types';
 
 /**
@@ -11,7 +11,7 @@ import { MAP_STYLES, STREET_ZOOM, type AppMapHandle, type AppMapProps } from './
  * so the map provider can change later without touching them. Web version: app-map.web.tsx.
  */
 export const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(
-  { initialCenter, initialZoom = STREET_ZOOM, zones, marker, rider, showUserLocation, onPress, onMoveStart, onMoveEnd, bottomInset = 0, style },
+  { initialCenter, initialZoom = STREET_ZOOM, zones, marker, rider, nearby, showUserLocation, onPress, onMoveStart, onMoveEnd, bottomInset = 0, style },
   ref,
 ) {
   const cameraRef = useRef<CameraRef>(null);
@@ -61,6 +61,11 @@ export const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(
         </GeoJSONSource>
       ) : null}
       {showUserLocation ? <UserLocation accuracy /> : null}
+      {nearby?.map((p, i) => (
+        <Marker key={`nearby-${i}-${p.latitude}-${p.longitude}`} id={`nearby-${i}`} lngLat={[p.longitude, p.latitude]} anchor="center">
+          <NearbyBadge kind={p.kind} busy={p.busy} />
+        </Marker>
+      ))}
       {marker ? (
         <Marker id="selected-address" lngLat={[marker.longitude, marker.latitude]} anchor="bottom">
           <MapPin />

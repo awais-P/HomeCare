@@ -6,12 +6,12 @@ import { join } from 'node:path';
 // Checks the database setup on an in-memory Postgres (PGlite + PostGIS) with a minimal stand-in
 // for Supabase's auth schema. Two scenarios:
 //   A. every file in supabase/migrations, in order (what the Supabase CLI would apply)
-//   B. the dashboard scripts SETUP_01..10, each run TWICE, with a user who signed up
+//   B. the dashboard scripts SETUP_01..11, each run TWICE, with a user who signed up
 //      beforehand (what a teammate pastes into the SQL Editor)
 // Run: npm run db:test
 const supabaseDir = join(import.meta.dirname, '..');
 const migrationsDir = join(supabaseDir, 'migrations');
-const editorScripts = ['SETUP_01_PROFILES.sql', 'SETUP_02_ADDRESSES_AND_ZONES.sql', 'SETUP_03_PARTNERS.sql', 'SETUP_04_ORDERS_AND_ACCOUNT.sql', 'SETUP_05_SAUDA_LIVE.sql', 'SETUP_06_USTAAD.sql', 'SETUP_07_CHAT.sql', 'SETUP_08_SAFETY.sql', 'SETUP_09_ASSISTANT.sql', 'SETUP_10_ONE_APP.sql'].map((f) =>
+const editorScripts = ['SETUP_01_PROFILES.sql', 'SETUP_02_ADDRESSES_AND_ZONES.sql', 'SETUP_03_PARTNERS.sql', 'SETUP_04_ORDERS_AND_ACCOUNT.sql', 'SETUP_05_SAUDA_LIVE.sql', 'SETUP_06_USTAAD.sql', 'SETUP_07_CHAT.sql', 'SETUP_08_SAFETY.sql', 'SETUP_09_ASSISTANT.sql', 'SETUP_10_ONE_APP.sql', 'SETUP_11_SIGNUP_AND_NEARBY.sql'].map((f) =>
   readFileSync(join(supabaseDir, f), 'utf8'),
 );
 
@@ -38,7 +38,7 @@ async function freshDb() {
     create schema extensions;
     grant usage on schema extensions to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
-    create table auth.users (id uuid primary key default gen_random_uuid(), phone text);
+    create table auth.users (id uuid primary key default gen_random_uuid(), phone text, email text, raw_user_meta_data jsonb default '{}');
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     -- Minimal stand-in for Supabase Storage
@@ -421,6 +421,19 @@ async function checkOrders(db) {
     const free = (await db.query(`select * from cancel_order($1)`, [order3])).rows[0];
     ok(free.status === 'cancelled' && free.cancellation_fee === 0, 'cancel while searching is free');
   });
+
+  // The rider card the customer sees once a rider accepts (like inDrive).
+  await asUser(rider, () => db.query(`select accept_order($1)`, [order2]));
+  await asUser(customer, async () => {
+    const card = (await db.query(`select * from assigned_partner('order', $1)`, [order2])).rows;
+    ok(card.length === 1 && card[0].phone === '+923030000003' && Number(card[0].rating_avg) === 5 && card[0].rating_count === 1 && card[0].completed === 1,
+      'customer sees the accepted rider: phone, rating 5.0 from 1 rating, 1 delivery');
+    ok((await db.query(`select * from assigned_partner('order', $1)`, [order1])).rows.length === 0, 'no rider card once the order is delivered');
+  });
+  await asUser(other, async () => {
+    ok((await db.query(`select * from assigned_partner('order', $1)`, [order2])).rows.length === 0, "others cannot see the rider card of someone's order");
+  });
+  await asUser(rider, () => db.query(`select cancel_order($1, 'Test release')`, [order2]));
 
   // Admin assigns order 2 to rider 2; customer cancels after acceptance (fee)
   await asUser(admin, async () => {
@@ -1222,6 +1235,66 @@ async function checkAssistant(db) {
   await db.exec(`update app_settings set value = '40' where key = 'assistant_daily_limit'`);
 }
 
+// ----------------------------------------------------------------------- Sign-up details, riders near you
+async function checkSignupAndNearby(db) {
+  const { expectErr, asUser, newUser } = helpers(db);
+  // Google / email sign-up: the email lands on the profile, the phone comes later.
+  const g = (await db.query(`insert into auth.users (email) values ('Ayesha@Example.com ') returning id`)).rows[0].id;
+  const gp = (await db.query(`select phone, email, identity_done from profiles where id = $1`, [g])).rows[0];
+  ok(gp && gp.phone === null && gp.email === 'ayesha@example.com' && gp.identity_done === false, 'email/Google sign-up: profile has the email, no phone yet');
+  await db.exec(`update auth.users set phone = '923091112233' where id = '${g}'`);
+  ok((await db.query(`select phone from profiles where id = $1`, [g])).rows[0].phone === '+923091112233', 'verified phone is copied to the profile');
+
+  const u = await newUser('923091110001');
+  const v = await newUser('923091110002');
+  await db.exec(`set role anon;`);
+  await expectErr(`select save_identity('1990-01-01', '3520212345671')`, 'anon cannot save identity details');
+  await db.exec(`reset role;`);
+  await asUser(u, async () => {
+    const young = await expectErr(`select save_identity((current_date - interval '17 years')::date, '3520212345671')`, 'under-18s are refused');
+    ok(young?.includes('too_young'), 'error is too_young');
+    const bad = await expectErr(`select save_identity('1990-01-01', '35202-1234567')`, 'a 12-digit CNIC is refused');
+    ok(bad?.includes('cnic_invalid'), 'error is cnic_invalid');
+    await db.query(`select save_identity('1990-05-04', '35202-1234567-1')`);
+    const mine = (await db.query(`select date_of_birth::text dob, cnic from identities`)).rows;
+    ok(mine.length === 1 && mine[0].cnic === '3520212345671' && mine[0].dob === '1990-05-04', 'CNIC saved as 13 digits (dashes removed); person can read their own');
+    ok((await db.query(`select identity_done from profiles where id = $1`, [u])).rows[0].identity_done === true, 'profile marked identity_done');
+    const again = await expectErr(`select save_identity('1991-01-01', '3520299999991')`, 'identity cannot be changed once saved');
+    ok(again?.includes('identity_locked'), 'error is identity_locked');
+    await expectErr(`update identities set cnic = '1111111111111'`, 'identities cannot be edited directly');
+    await expectErr(`update profiles set identity_done = true where id = $1`, 'identity_done cannot be set by the app', [u]);
+  });
+  await asUser(v, async () => {
+    ok((await db.query(`select count(*)::int n from identities`)).rows[0].n === 0, "others cannot read someone's CNIC or date of birth");
+    const taken = await expectErr(`select save_identity('1985-01-01', '3520212345671')`, 'one account per CNIC');
+    ok(taken?.includes('cnic_taken'), 'error is cnic_taken');
+  });
+
+  // Riders near a spot: online, approved, recently seen, within the radius; no names or ids.
+  const near = [await newUser('923091120001'), await newUser('923091120002'), await newUser('923091120003'), await newUser('923091120004')];
+  const rows = [
+    [near[0], 33.6771, 73.0163, true, `now()`],
+    [near[1], 33.6765, 73.0158, false, `now()`],             // offline
+    [near[2], 33.6768, 73.0160, true, `now() - interval '10 minutes'`], // stale
+    [near[3], 33.7500, 73.2000, true, `now()`],               // ~18 km away
+  ];
+  for (const [id, lat, lng, online, seen] of rows) {
+    await db.query(`insert into partners (id, role, status, is_online, last_latitude, last_longitude, last_seen_at)
+                    values ($1, 'rider', 'approved', $2, $3, $4, ${seen})`, [id, online, lat, lng]);
+  }
+  await asUser(u, async () => {
+    const found = (await db.query(`select * from nearby_partners($1, $2)`, [G10.lat, G10.lng])).rows;
+    ok(found.length === 1, 'only the online, recently seen rider within the radius is shown');
+    ok(found[0] && found[0].latitude === 33.677 && found[0].longitude === 73.016 && found[0].busy === false, 'position rounded to ~100 m, marked free');
+    ok(found[0] && Object.keys(found[0]).sort().join() === 'busy,latitude,longitude', 'no names or ids are returned');
+    ok((await db.query(`select * from nearby_partners($1, $2, 'ustaad')`, [G10.lat, G10.lng])).rows.length === 0, 'ustaads are listed separately');
+  });
+  await db.exec(`set role anon;`);
+  await expectErr(`select * from nearby_partners(33.676, 73.015)`, 'anon cannot see riders near a spot');
+  await db.exec(`reset role;`);
+  await db.query(`delete from partners where id = any($1)`, [near]);
+}
+
 // --- A. migrations -----------------------------------------------------------------------
 console.log('\n== A. supabase/migrations');
 {
@@ -1238,10 +1311,11 @@ console.log('\n== A. supabase/migrations');
   await checkChat(db);
   await checkSafety(db);
   await checkAssistant(db);
+  await checkSignupAndNearby(db);
 }
 
 // --- B. SQL editor scripts, each run twice ------------------------------------------------
-console.log('\n== B. SETUP_01..10 (each run twice, with an earlier signup)');
+console.log('\n== B. SETUP_01..11 (each run twice, with an earlier signup)');
 {
   const db = await freshDb();
   const early = (await db.query(`insert into auth.users (phone) values ('923450000000') returning id`)).rows[0].id;
@@ -1265,6 +1339,7 @@ console.log('\n== B. SETUP_01..10 (each run twice, with an earlier signup)');
   await checkChat(db);
   await checkSafety(db);
   await checkAssistant(db);
+  await checkSignupAndNearby(db);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

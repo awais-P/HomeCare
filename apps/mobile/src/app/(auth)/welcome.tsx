@@ -1,25 +1,42 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { TermsNotice } from '@homecare/shared/auth';
+import { errorMessageKey, TermsNotice, useAuth } from '@homecare/shared/auth';
 import { useI18n, useRowDirection } from '@homecare/shared/i18n';
 import type { TranslationKey } from '@homecare/shared/i18n';
 import { radius, spacing, useColors } from '@homecare/shared/theme';
-import { AppText, BrandMark, Button, IconCircle, LanguageToggle } from '@homecare/shared/ui';
+import { AppText, BrandMark, Button, IconCircle, InlineMessage, LanguageToggle } from '@homecare/shared/ui';
 
 const TRUST_POINTS: TranslationKey[] = ['home.trust.verified', 'home.trust.prices', 'home.trust.cash'];
 
 /**
  * First screen: the reversed logo on Trust Blue, the two services on a white sheet, and one action.
+ * Sign in like inDrive: phone number, Google or email (Google and email accounts add a phone next).
  * Riders and ustaads use the same app — they sign in here and switch to partner mode.
  */
 export default function WelcomeScreen() {
   const { t } = useI18n();
   const colors = useColors();
   const row = useRowDirection();
+  const { signInWithGoogle } = useAuth();
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [error, setError] = useState<TranslationKey | null>(null);
+
+  const google = async () => {
+    setError(null);
+    setGoogleBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch (e) {
+      setError(errorMessageKey(e));
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.brand }]}>
@@ -66,7 +83,29 @@ export default function WelcomeScreen() {
         </ScrollView>
 
         <SafeAreaView edges={['bottom']} style={styles.footer}>
+          {error ? <InlineMessage tone="error" message={t(error)} /> : null}
           <Button label={t('welcome.cta')} icon="call-outline" onPress={() => router.push('/phone')} />
+          <View style={[styles.altRow, { flexDirection: row }]}>
+            <Button
+              label="Google"
+              accessibilityHint={t('signin.google')}
+              icon="logo-google"
+              variant="outline"
+              size="md"
+              loading={googleBusy}
+              onPress={() => void google()}
+              style={styles.flex}
+            />
+            <Button
+              label={t('email.label')}
+              accessibilityHint={t('signin.email')}
+              icon="mail-outline"
+              variant="outline"
+              size="md"
+              onPress={() => router.push('/email')}
+              style={styles.flex}
+            />
+          </View>
           <TermsNotice />
         </SafeAreaView>
       </View>
@@ -117,5 +156,6 @@ const styles = StyleSheet.create({
   serviceRow: { alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1 },
   trust: { gap: spacing.sm, paddingTop: spacing.md },
   trustRow: { alignItems: 'center', gap: spacing.sm },
+  altRow: { gap: spacing.md },
   footer: { gap: spacing.md, paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.lg },
 });

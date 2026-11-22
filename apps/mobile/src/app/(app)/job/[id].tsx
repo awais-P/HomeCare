@@ -18,7 +18,6 @@ import {
   useJobLive,
 } from '@homecare/shared/jobs';
 import type { JobEvent, JobUstaadCard, UstaadJob } from '@homecare/shared/lib';
-import { AppMap } from '@homecare/shared/map';
 import { formatRupees } from '@homecare/shared/orders';
 import { SafetyActions } from '@homecare/shared/safety';
 import { radius, spacing, useColors } from '@homecare/shared/theme';
@@ -36,6 +35,7 @@ import {
   ustaadLocation,
 } from '@/features/jobs/api';
 import { cancellationFee, photoUrls } from '@/features/orders/api';
+import { TripMap } from '@/features/tracking/trip-map';
 
 /** Backup refresh; changes normally arrive instantly through Realtime. */
 const REFRESH_MS = 15_000;
@@ -191,6 +191,15 @@ export default function JobDetailScreen() {
   return (
     <Screen header={<BackHeader title={t('ujob.detail.title', { code: job.code })} />}>
       <View style={styles.content}>
+        {/* Live map once the ustaad accepts, like inDrive */}
+        {ustaadPoint && home ? (
+          <TripMap
+            partner={ustaadPoint}
+            home={home}
+            headingToYou={job.status === 'on_the_way'}
+            title={t(JOB_STATUS_KEY[job.status])}
+          />
+        ) : null}
         {/* The price to approve comes first */}
         {job.status === 'quoted' && quoteTotal != null ? (
           <Card style={[styles.block, { borderColor: colors.ustaad, borderWidth: 2 }]}>
@@ -301,23 +310,6 @@ export default function JobDetailScreen() {
 
         {job.ustaad_id ? (
           <ChatButton thread={{ kind: 'job', id: job.id }} onPress={() => router.push({ pathname: '/chat/[kind]/[id]', params: { kind: 'job', id: job.id } })} />
-        ) : null}
-
-        {/* Ustaad on the map */}
-        {ustaadPoint && home ? (
-          <Card style={styles.mapCard}>
-            <AppMap key={job.ustaad_id ?? 'ustaad'} initialCenter={ustaadPoint} initialZoom={14} marker={home} rider={ustaadPoint} style={styles.map} />
-            <View style={[styles.mapCaption, { flexDirection: row }]}>
-              <AppText variant="label" style={styles.flex}>
-                {t('ujob.detail.map')}
-              </AppText>
-              {spot?.seen_at ? (
-                <AppText variant="small" color="textMuted">
-                  {t('order.detail.riderSeen', { time: timeOf(spot.seen_at) })}
-                </AppText>
-              ) : null}
-            </View>
-          </Card>
         ) : null}
 
         <SafetyActions
@@ -434,9 +426,6 @@ const styles = StyleSheet.create({
   steps: { gap: spacing.sm },
   block: { gap: spacing.sm },
   fav: { alignItems: 'center', gap: 2 },
-  mapCard: { padding: 0, overflow: 'hidden' },
-  map: { height: 200 },
-  mapCaption: { alignItems: 'center', gap: spacing.sm, padding: spacing.md },
   photos: { flexWrap: 'wrap', gap: spacing.sm },
   photo: { width: 72, height: 72, borderRadius: radius.md },
   payRow: { alignItems: 'center', gap: spacing.md },
