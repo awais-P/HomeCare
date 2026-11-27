@@ -1,0 +1,11 @@
+// Cloudflare (Workers static assets) deploy of the HomeCare website (apps/site).
+// Build: `npm run site:build` (from the repo root), then `npx wrangler deploy` publishes apps/site/dist.
+// Any page path (e.g. /earn, /track/<token>) serves index.html; the site picks the page itself.
+{
+  "name": "homecare",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./apps/site/dist",
+    "not_found_handling": "single-page-application"
+  }
+}
