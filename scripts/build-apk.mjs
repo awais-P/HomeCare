@@ -6,7 +6,7 @@
 // Gradle is called by its full path, so it also works where Windows won't run programs from the
 // current folder by name (NoDefaultCurrentDirectoryInExePath).
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,6 +72,12 @@ const gradleText = readFileSync(appGradle, 'utf8');
 const pinned = cmakePlugin.setCmakeVersion(gradleText, cmake);
 if (pinned !== gradleText) writeFileSync(appGradle, pinned);
 console.log(`\nUsing CMake ${cmake}`);
+
+// Gradle only re-bundles the JavaScript when source files change, not when .env does (EXPO_PUBLIC_*
+// values are baked into the bundle). Removing the previous bundle output makes it rebuild every time.
+for (const dir of ['generated/assets/react', 'generated/res/react', 'generated/sourcemaps/react', 'intermediates/sourcemaps/react']) {
+  rmSync(join(androidDir, 'app', 'build', dir), { recursive: true, force: true });
+}
 
 const gradlew = join(androidDir, windows ? 'gradlew.bat' : 'gradlew');
 if (!existsSync(gradlew)) {
