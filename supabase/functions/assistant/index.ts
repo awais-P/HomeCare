@@ -1,6 +1,6 @@
 // HomeCare voice assistant — Supabase Edge Function (Deno).
 //
-// POST { audio?: { base64, mime }, text?: string, history?: ChatTurn[] }  (signed-in users only)
+// POST { audio?: { base64, mime }, text?: string, history?: ChatTurn[], language?: 'en' | 'ur' }  (signed-in users only)
 //   1. checks the caller's daily limit (assistant_take_quota)
 //   2. speech → text with Groq Whisper (when audio is sent)
 //   3. text → structured intent with a Groq model (strict JSON schema)
@@ -13,7 +13,16 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { buildSystemPrompt, cleanHistory, INTENT_SCHEMA, interpret, TRANSCRIBE_HINT, type AssistantContext } from './logic.ts';
+import {
+  buildSystemPrompt,
+  cleanHistory,
+  hasDevanagari,
+  INTENT_SCHEMA,
+  interpret,
+  TRANSCRIBE_HINT,
+  transcribeLanguage,
+  type AssistantContext,
+} from './logic.ts';
 
 const GROQ = 'https://api.groq.com/openai/v1';
 const CHAT_MODEL = Deno.env.get('GROQ_CHAT_MODEL') ?? 'openai/gpt-oss-120b';
@@ -36,7 +45,14 @@ function base64ToBytes(b64: string) {
   return out;
 }
 
-async function transcribe(key: string, b64: string, mime: string): Promise<string> {
+async function transcribe(key: string, b64: string, mime: string, language: 'ur' | null): Promise<string> {
+  const first = await transcribeOnce(key, b64, mime, language);
+  // Urdu heard as Hindi comes back in Devanagari: ask again, telling Whisper it is Urdu.
+  if (language !== 'ur' && hasDevanagari(first)) return transcribeOnce(key, b64, mime, 'ur');
+  return first;
+}
+
+async function transcribeOnce(key: string, b64: string, mime: string, language: 'ur' | null): Promise<string> {
   const bytes = base64ToBytes(b64);
   if (bytes.length > MAX_AUDIO_BYTES) throw new Error('audio_too_long');
   const ext = mime.includes('webm') ? 'webm' : 'm4a';
@@ -44,6 +60,7 @@ async function transcribe(key: string, b64: string, mime: string): Promise<strin
   form.append('file', new Blob([bytes], { type: mime }), `speech.${ext}`);
   form.append('model', STT_MODEL);
   form.append('prompt', TRANSCRIBE_HINT);
+  if (language) form.append('language', language);
   form.append('response_format', 'json');
   form.append('temperature', '0');
   const res = await fetch(`${GROQ}/audio/transcriptions`, { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: form });
@@ -93,7 +110,7 @@ Deno.serve(async (req) => {
   const user = userData?.user;
   if (!user) return fail('not_signed_in', 401);
 
-  let body: { audio?: { base64?: string; mime?: string }; text?: string; history?: unknown };
+  let body: { audio?: { base64?: string; mime?: string }; text?: string; history?: unknown; language?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -107,7 +124,7 @@ Deno.serve(async (req) => {
   try {
     let transcript = typeof body.text === 'string' ? body.text.trim().slice(0, 1000) : '';
     if (!transcript && body.audio?.base64) {
-      transcript = await transcribe(groqKey, body.audio.base64, body.audio.mime ?? 'audio/mp4');
+      transcript = await transcribe(groqKey, body.audio.base64, body.audio.mime ?? 'audio/mp4', transcribeLanguage(body.language));
     }
     if (!transcript) return json({ transcript: '', result: { action: 'clarify', reply: '' } });
 

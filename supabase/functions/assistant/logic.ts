@@ -266,3 +266,12 @@ export function cleanHistory(history: unknown): ChatTurn[] {
 /** Words that help speech-to-text spell local names right. */
 export const TRANSCRIBE_HINT =
   'HomeCare, Sauda Run, ustaad, plumber, electrician, AC, mechanic, sabzi, doodh, anday, tamatar, aloo, pyaz, Olpers, Nestle, Dawn bread, kiryana, Panadol, G-10, F-10, I-8, Islamabad, Rawalpindi.';
+
+/** Whisper sometimes hears Urdu as Hindi and writes it in Devanagari (Hindi script). */
+export const hasDevanagari = (text: string) => /[ऀ-ॿ]/.test(text);
+
+/**
+ * Which language to tell Whisper: Urdu when the app is in Urdu; otherwise let it detect (English,
+ * Roman Urdu) — and if it comes back in Hindi script, the caller asks again with Urdu.
+ */
+export const transcribeLanguage = (appLanguage: unknown): 'ur' | null => (appLanguage === 'ur' ? 'ur' : null);

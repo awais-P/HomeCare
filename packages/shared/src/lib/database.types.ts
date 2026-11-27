@@ -376,6 +376,11 @@ export type Database = {
           assistant_name: string | null;
           /** Date of birth and CNIC given (stored privately in identities). */
           identity_done: boolean;
+          /** Profile photo in the public `avatars` bucket (<user id>/<file>). */
+          avatar_path: string | null;
+          city: 'islamabad' | 'rawalpindi' | null;
+          /** Last time the phone was confirmed with an SMS code (email / Google: every 15 days). */
+          phone_verified_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -386,6 +391,8 @@ export type Database = {
           language?: AppLanguage;
           prefer_female_partner?: boolean;
           assistant_name?: string | null;
+          avatar_path?: string | null;
+          city?: 'islamabad' | 'rawalpindi' | null;
         };
         Relationships: [];
       };
@@ -682,6 +689,7 @@ export type Database = {
         Returns: {
           name: string | null;
           phone: string | null;
+          avatar_path: string | null;
           vehicle_type: string | null;
           vehicle_number: string | null;
           rating_avg: number | null;
@@ -690,7 +698,9 @@ export type Database = {
           member_since: string;
         }[];
       };
-      save_identity: { Args: { p_date_of_birth: string; p_cnic: string }; Returns: undefined };
+      save_identity: { Args: { p_date_of_birth: string; p_cnic?: string | null }; Returns: undefined };
+      mark_phone_verified: { Args: Record<string, never>; Returns: string };
+      order_search_km: { Args: { p_created_at: string }; Returns: number };
       nearby_partners: {
         Args: { lat: number; lng: number; p_role?: 'rider' | 'ustaad' };
         Returns: { latitude: number; longitude: number; busy: boolean }[];

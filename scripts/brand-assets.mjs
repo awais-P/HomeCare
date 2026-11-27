@@ -40,6 +40,8 @@ const outputs = [
   ['apps/site/public/favicon.png', { canvas: 64, size: 42, background: BLUE, radius: 0.22 }],
   ['apps/admin/public/favicon.png', { canvas: 64, size: 42, background: BLUE, radius: 0.22 }],
   ['docs/brand/homecare-icon-1024.png', { canvas: 1024, size: 676, background: BLUE, radius: 0.22 }],
+  // Profile picture (Gmail, WhatsApp, social): full-bleed blue square, mark centred for a circle crop.
+  ['docs/brand/homecare-profile-picture.png', { canvas: 1024, size: 580, background: BLUE }],
 ];
 
 for (const [file, spec] of outputs) {

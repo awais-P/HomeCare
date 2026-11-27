@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@homecare/shared/auth';
 import { useI18n, useRowDirection } from '@homecare/shared/i18n';
@@ -21,8 +21,8 @@ import {
   Screen,
 } from '@homecare/shared/ui';
 
+import { MenuButton } from '@/features/menu/side-menu';
 import { switchToCustomerMode } from '@/features/mode/switch-mode';
-import { openAppSettings } from '@/features/partner/background-location';
 import { useOnlineStatus } from '@/features/partner/online';
 import { usePartner } from '@/features/partner/partner-provider';
 import { JobsPanel } from '@/features/partner/jobs-panel';
@@ -41,8 +41,9 @@ export default function PartnerHomeScreen() {
 
   const header = (
     <View style={[styles.header, { flexDirection: row }]}>
+      <MenuButton />
       <View style={[styles.flex, styles.brandRow, { flexDirection: row }]}>
-        <LogoTile size={36} />
+        <LogoTile size={32} />
         <AppText variant="heading">{t('mode.partnerTitle')}</AppText>
       </View>
       <IconButton
@@ -50,7 +51,6 @@ export default function PartnerHomeScreen() {
         accessibilityLabel={t('mode.toCustomer')}
         onPress={() => void switchToCustomerMode(partner?.is_online ?? false)}
       />
-      <IconButton icon="person-circle-outline" accessibilityLabel={t('tabs.account')} onPress={() => router.push('/partner/account')} />
     </View>
   );
 
@@ -74,11 +74,13 @@ export default function PartnerHomeScreen() {
     );
   }
 
+  // Approved (or suspended): the map-first rider home, like inDrive's driver mode.
+  if (partner && (partner.status === 'approved' || partner.status === 'suspended')) return <Dashboard partner={partner} />;
+
   let content;
   if (!partner || partner.status === 'draft') content = <ApplyIntro started={Boolean(partner)} />;
   else if (partner.status === 'pending') content = <PendingCard partner={partner} onRefresh={reload} />;
-  else if (partner.status === 'rejected') content = <RejectedCard partner={partner} />;
-  else content = <Dashboard partner={partner} />;
+  else content = <RejectedCard partner={partner} />;
 
   return <Screen header={header}>{content}</Screen>;
 }
@@ -147,11 +149,12 @@ function RejectedCard({ partner }: { partner: Partner }) {
 }
 
 function Dashboard({ partner }: { partner: Partner }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const colors = useColors();
   const row = useRowDirection();
+  const insets = useSafeAreaInsets();
   const { profile } = useAuth();
-  const { online, busy, error, lastUpdate, goOnline, goOffline, background, sharingInBackground, allowBackground } = useOnlineStatus();
+  const { online, busy, error, goOnline, goOffline } = useOnlineStatus();
   const [zones, setZones] = useState<GeoJSON.FeatureCollection | null>(null);
   const suspended = partner.status === 'suspended';
 
@@ -171,83 +174,70 @@ function Dashboard({ partner }: { partner: Partner }) {
       : { latitude: 33.676, longitude: 73.015 };
 
   return (
-    <View style={styles.section}>
-      <View style={[styles.identity, { flexDirection: row }]}>
-        <IconCircle icon={ROLE_ICON[partner.role]} size={44} />
-        <View style={styles.flex}>
-          <AppText variant="heading" numberOfLines={1}>
-            {profile?.full_name ?? ''}
-          </AppText>
+    <View style={[styles.flex, { backgroundColor: colors.background }]}>
+      <AppMap initialCenter={center} initialZoom={13} zones={zones} showUserLocation={online} style={StyleSheet.absoluteFill} />
+
+      {/* Top: menu and the online switch */}
+      <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm, flexDirection: row }]} pointerEvents="box-none">
+        <MenuButton floating />
+        <View style={styles.flex} pointerEvents="none" />
+        <OnlineSwitch online={online} busy={busy} disabled={suspended && !online} onToggle={() => void (online ? goOffline() : goOnline())} />
+        <View style={styles.flex} pointerEvents="none" />
+        <View style={styles.topSpacer} />
+      </View>
+
+      {/* Bottom: who you are, the order in progress / offer / nearby summary */}
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg, backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.identity, { flexDirection: row }]}>
+          <IconCircle icon={ROLE_ICON[partner.role]} size={40} />
+          <View style={styles.flex}>
+            <AppText variant="bodyStrong" numberOfLines={1}>
+              {profile?.full_name ?? ''}
+            </AppText>
+            <AppText variant="small" color={online ? 'success' : 'textMuted'}>
+              {t(online ? 'riderHome.onlineHint' : 'riderHome.offlineHint')}
+            </AppText>
+          </View>
           <Badge label={t('partner.home.verified', { role: t(ROLE_KEY[partner.role]) })} />
         </View>
-      </View>
-
-      {suspended ? (
-        <InlineMessage
-          tone="error"
-          message={[t('partner.status.suspendedTitle'), partner.status_reason, t('partner.status.suspendedBody')]
-            .filter(Boolean)
-            .join(' · ')}
-        />
-      ) : null}
-
-      <Card style={[styles.onlineCard, { borderColor: online ? colors.success : colors.border }]}>
-        <View style={[styles.onlineRow, { flexDirection: row }]}>
-          <View style={[styles.dot, { backgroundColor: online ? colors.success : colors.textSubtle }]} />
-          <View style={styles.flex}>
-            <AppText variant="heading">{t(online ? 'partner.home.online' : 'partner.home.offline')}</AppText>
-            <AppText variant="caption" color="textMuted">
-              {t(online ? 'partner.home.onlineBody' : 'partner.home.offlineBody')}
-            </AppText>
-          </View>
-        </View>
-        {online && lastUpdate ? (
-          <AppText variant="small" color="textSubtle">
-            {t('partner.home.lastUpdate', {
-              time: lastUpdate.toLocaleTimeString(language === 'ur' ? 'ur-PK' : 'en-PK', { hour: 'numeric', minute: '2-digit' }),
-            })}
-          </AppText>
-        ) : null}
-        {online && sharingInBackground ? (
-          <View style={[styles.onlineRow, { flexDirection: row }]}>
-            <Ionicons name="lock-closed" size={14} color={colors.success} />
-            <AppText variant="small" color="textMuted" style={styles.flex}>
-              {t('bgLocation.on')}
-            </AppText>
-          </View>
-        ) : null}
-        {online && Platform.OS !== 'web' && background !== null && background !== 'granted' ? (
-          <View style={[styles.bgCard, { backgroundColor: colors.surfaceAlt }]}>
-            <AppText variant="bodyStrong">{t('bgLocation.title')}</AppText>
-            <AppText variant="caption" color="textMuted">
-              {background === 'denied' ? t('bgLocation.denied') : t('bgLocation.body')}
-            </AppText>
-            <Button
-              label={background === 'denied' ? t('bgLocation.settings') : t('bgLocation.allow')}
-              icon="location-outline"
-              variant="secondary"
-              size="md"
-              onPress={() => void (background === 'denied' ? openAppSettings() : allowBackground())}
-            />
-          </View>
+        {suspended ? (
+          <InlineMessage
+            tone="error"
+            message={[t('partner.status.suspendedTitle'), partner.status_reason, t('partner.status.suspendedBody')].filter(Boolean).join(' · ')}
+          />
         ) : null}
         {error ? <InlineMessage tone="error" message={t(error)} /> : null}
-        <Button
-          label={t(online ? 'partner.home.goOffline' : 'partner.home.goOnline')}
-          icon={online ? 'pause-circle-outline' : 'radio-button-on'}
-          variant={online ? 'danger' : 'primary'}
-          loading={busy}
-          disabled={suspended && !online}
-          onPress={() => void (online ? goOffline() : goOnline())}
-        />
-      </Card>
-
-      <JobsPanel partner={partner} online={online} />
-
-      <View style={[styles.mapCard, { borderColor: colors.border }]}>
-        <AppMap initialCenter={center} initialZoom={13} zones={zones} showUserLocation={online} />
+        <JobsPanel partner={partner} online={online} compact />
       </View>
     </View>
+  );
+}
+
+/** The online / offline switch in the top bar: green pill when online. */
+function OnlineSwitch({ online, busy, disabled, onToggle }: { online: boolean; busy: boolean; disabled: boolean; onToggle: () => void }) {
+  const { t } = useI18n();
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onToggle}
+      disabled={busy || disabled}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: online, busy, disabled }}
+      accessibilityLabel={t(online ? 'riderHome.online' : 'riderHome.offline')}
+      style={[
+        styles.switch,
+        { backgroundColor: online ? colors.success : colors.surface, borderColor: online ? colors.success : colors.border, opacity: disabled ? 0.5 : 1 },
+      ]}>
+      {online ? null : <View style={[styles.knob, { backgroundColor: colors.textSubtle }]} />}
+      {busy ? (
+        <ActivityIndicator size="small" color={online ? colors.onPrimary : colors.primary} />
+      ) : (
+        <AppText variant="label" color={online ? 'onPrimary' : 'text'}>
+          {t(online ? 'riderHome.online' : 'riderHome.offline')}
+        </AppText>
+      )}
+      {online ? <View style={[styles.knob, { backgroundColor: colors.onPrimary }]} /> : null}
+    </Pressable>
   );
 }
 
@@ -260,9 +250,36 @@ const styles = StyleSheet.create({
   steps: { gap: spacing.md },
   step: { alignItems: 'center', gap: spacing.md },
   identity: { alignItems: 'center', gap: spacing.md },
-  onlineCard: { gap: spacing.md, borderWidth: 2 },
-  onlineRow: { alignItems: 'center', gap: spacing.md },
-  bgCard: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md },
-  dot: { width: 14, height: 14, borderRadius: 7 },
-  mapCard: { height: 220, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1 },
+  topBar: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', paddingHorizontal: spacing.lg },
+  topSpacer: { width: 48 },
+  switch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minWidth: 132,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    minHeight: 48,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  knob: { width: 20, height: 20, borderRadius: 10 },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    borderWidth: 1,
+    maxHeight: '70%',
+  },
 });

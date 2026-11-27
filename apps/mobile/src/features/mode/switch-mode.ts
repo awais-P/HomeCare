@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 
+import { addBeforeSignOut } from '@homecare/shared/auth';
 import { supabase } from '@homecare/shared/lib';
 
 import { stopBackgroundSharing } from '@/features/partner/background-location';
@@ -23,3 +24,13 @@ export async function switchToCustomerMode(isOnline: boolean) {
   setAppMode('customer');
   setTimeout(() => router.replace('/'), 0);
 }
+
+/**
+ * Signing out ends rider mode: offline, no location sharing, and the next person to sign in on
+ * this phone starts in customer mode (nothing is tracked until they go online themselves).
+ */
+addBeforeSignOut(async () => {
+  await supabase.rpc('set_partner_online', { p_online: false });
+  await stopBackgroundSharing().catch(() => undefined);
+  setAppMode('customer');
+});

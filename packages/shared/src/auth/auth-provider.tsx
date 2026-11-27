@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
+import { AppState } from 'react-native';
 import {
   createContext,
   useCallback,
@@ -23,6 +24,16 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
  */
 export type AuthGate = 'loading' | 'signedOut' | 'needsPhone' | 'needsProfile' | 'ready' | 'profileError';
 
+/** Signed-in sessions last two days; then the person signs in again (security). */
+const SESSION_MAX_MS = 2 * 24 * 60 * 60 * 1000;
+/** Email / Google accounts confirm their phone with an SMS code again every 15 days. */
+export const PHONE_RECHECK_MS = 15 * 24 * 60 * 60 * 1000;
+
+/** True when the phone was confirmed with a code within the last 15 days. */
+export function phoneRecentlyVerified(verifiedAt: string | null | undefined, now = Date.now()) {
+  return !!verifiedAt && now - new Date(verifiedAt).getTime() < PHONE_RECHECK_MS;
+}
+
 /** Where Google sends the user back to (a deep link into the app; see app/auth-callback.tsx). */
 export const AUTH_CALLBACK_PATH = 'auth-callback';
 
@@ -42,8 +53,13 @@ type AuthContextValue = {
   /** Email / Google accounts: texts a code to add a phone number (required). */
   sendLinkPhoneOtp: (phoneE164: string) => Promise<void>;
   verifyLinkPhoneOtp: (phoneE164: string, code: string) => Promise<void>;
-  /** Saves date of birth and CNIC (once). Throws a Postgres error such as cnic_taken. */
-  saveIdentity: (dateOfBirth: string, cnic: string) => Promise<void>;
+  /** Saves the date of birth (once; CNIC is optional). Throws a Postgres error such as too_young. */
+  saveIdentity: (dateOfBirth: string, cnic?: string) => Promise<void>;
+  /** Phone already on the account: text a code to confirm it again (every 15 days for email / Google). */
+  sendRecheckOtp: (phoneE164: string) => Promise<void>;
+  verifyRecheckOtp: (phoneE164: string, code: string) => Promise<void>;
+  /** Reloads the profile in the background (keeps showing the current one meanwhile). */
+  refreshProfile: () => void;
   /** Updates the signed-in user's profile. Throws on failure. */
   updateProfile: (patch: ProfileUpdate) => Promise<Profile>;
   retryProfile: () => void;
@@ -155,7 +171,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!currentProfile) return 'loading';
     if (currentProfile.status === 'error') return 'profileError';
     const p = currentProfile.profile;
-    return p.full_name && p.identity_done ? 'ready' : 'needsProfile';
+    // Email / Google accounts confirm the number again every 15 days (phone sign-ins do it each time).
+    if (!phoneRecentlyVerified(p.phone_verified_at)) return 'needsPhone';
+    return p.full_name && p.identity_done && p.assistant_name ? 'ready' : 'needsProfile';
   }, [sessionLoaded, session, currentProfile]);
 
   const sendOtp = useCallback(async (phoneE164: string) => {
@@ -166,6 +184,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyOtp = useCallback(async (phoneE164: string, code: string) => {
     const { error } = await supabase.auth.verifyOtp({ phone: phoneE164, token: code, type: 'sms' });
     if (error) throw error;
+    // Signing in with an SMS code also confirms the phone (for the 15-day check).
+    await supabase.rpc('mark_phone_verified');
   }, []);
 
   const sendEmailOtp = useCallback(async (email: string) => {
@@ -203,14 +223,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyLinkPhoneOtp = useCallback(async (phoneE164: string, code: string) => {
     const { error } = await supabase.auth.verifyOtp({ phone: phoneE164, token: code, type: 'phone_change' });
     if (error) throw error;
-    // The session now carries the phone; refresh so the gate sees it straight away.
+    // The session now carries the phone; refresh so the gate sees it straight away, and reload the
+    // profile (the database marked the new number as verified).
     await supabase.auth.refreshSession();
+    setProfileReloadToken((n) => n + 1);
   }, []);
 
+  const sendRecheckOtp = useCallback(async (phoneE164: string) => {
+    const { error } = await supabase.auth.signInWithOtp({ phone: phoneE164, options: { shouldCreateUser: false } });
+    if (error) throw error;
+  }, []);
+
+  const verifyRecheckOtp = useCallback(async (phoneE164: string, code: string) => {
+    const { error } = await supabase.auth.verifyOtp({ phone: phoneE164, token: code, type: 'sms' });
+    if (error) throw error;
+    const { error: markError } = await supabase.rpc('mark_phone_verified');
+    if (markError) throw markError;
+    setProfileReloadToken((n) => n + 1);
+  }, []);
+
+  const refreshProfile = useCallback(() => setProfileReloadToken((n) => n + 1), []);
+
   const saveIdentity = useCallback(
-    async (dateOfBirth: string, cnic: string) => {
+    async (dateOfBirth: string, cnic?: string) => {
       if (!userId) throw new Error('Not signed in');
-      const { error } = await supabase.rpc('save_identity', { p_date_of_birth: dateOfBirth, p_cnic: cnic });
+      const { error } = await supabase.rpc('save_identity', { p_date_of_birth: dateOfBirth, p_cnic: cnic ?? null });
       if (error) throw error;
       setProfileResult((prev) =>
         prev?.status === 'ready' && prev.userId === userId ? { ...prev, profile: { ...prev.profile, identity_done: true } } : prev,
@@ -250,6 +287,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut({ scope: 'local' });
   }, [userId]);
 
+  // Sessions last two days from the last sign-in; after that, sign in again.
+  const lastSignIn = session?.user.last_sign_in_at;
+  useEffect(() => {
+    if (!lastSignIn) return;
+    const check = () => {
+      if (Date.now() - new Date(lastSignIn).getTime() >= SESSION_MAX_MS) void signOut();
+    };
+    check();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    return () => sub.remove();
+  }, [lastSignIn, signOut]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       gate,
@@ -263,11 +314,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sendLinkPhoneOtp,
       verifyLinkPhoneOtp,
       saveIdentity,
+      sendRecheckOtp,
+      verifyRecheckOtp,
+      refreshProfile,
       updateProfile,
       retryProfile,
       signOut,
     }),
     [
+      sendRecheckOtp,
+      verifyRecheckOtp,
+      refreshProfile,
       gate,
       session,
       profile,

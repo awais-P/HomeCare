@@ -49,6 +49,8 @@ export async function askAssistant(input: {
   audio?: { base64: string; mime: string };
   text?: string;
   history: ChatTurn[];
+  /** The app language, so Urdu speech is written in Urdu script. */
+  language: 'en' | 'ur';
 }): Promise<{ transcript: string; result: AssistantResult }> {
   const { data, error } = await supabase.functions.invoke('assistant', { body: input });
   if (error) {

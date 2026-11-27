@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-nativ
 
 import { VoiceNotePlayer } from '@homecare/shared/audio';
 import { ChatButton } from '@homecare/shared/chat';
-import { errorMessageKey } from '@homecare/shared/auth';
+import { errorDetail, errorMessageKey } from '@homecare/shared/auth';
 import { useI18n, useRowDirection } from '@homecare/shared/i18n';
 import type { Order, Substitution } from '@homecare/shared/lib';
 import { getDeviceLocation } from '@homecare/shared/location';
@@ -99,7 +99,11 @@ export default function JobScreen() {
       if (msg.includes('cash_limit_exceeded')) setError(t('job.cashLimit', { limit: formatRupees(limit) }));
       else if (msg.includes('bill_required')) setError(t('job.billRequired'));
       else if (msg.includes('location_required')) setError(t('partner.home.locationNeeded'));
-      else setError(t(errorMessageKey(e)));
+      else {
+        const key = errorMessageKey(e);
+        // While testing, a generic error also shows the technical reason.
+        setError(key === 'errors.generic' ? `${t(key)} (${errorDetail(e)})` : t(key));
+      }
     } finally {
       setBusy(false);
     }
@@ -156,7 +160,8 @@ export default function JobScreen() {
         onPress: () =>
           void run(async () => {
             await releaseOrder(order.id);
-            router.back();
+            // The order is no longer ours (we can't even read it): back to the rider home.
+            router.dismissTo('/partner');
           }),
       },
     ]);
@@ -286,6 +291,7 @@ export default function JobScreen() {
             ) : null}
             <Button label={billPath ? t('partner.docs.retake') : t('job.takeBill')} icon="camera" variant="outline" size="md" disabled={busy} onPress={() => void takeBillPhoto()} />
             <Button label={t('job.onTheWay')} icon="bicycle" loading={busy} disabled={!billAmount || !billPath} onPress={onTheWay} />
+            <Button label={t('job.release')} variant="ghost" size="md" disabled={busy} onPress={release} />
           </Card>
         ) : null}
 

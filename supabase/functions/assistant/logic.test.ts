@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { buildSystemPrompt, cleanHistory, INTENT_SCHEMA, interpret, slotFrom, type AssistantContext } from './logic.ts';
+import { buildSystemPrompt, cleanHistory, hasDevanagari, INTENT_SCHEMA, interpret, slotFrom, transcribeLanguage, type AssistantContext } from './logic.ts';
 
 // 20 Nov 2026, 10:00 in Pakistan (05:00 UTC)
 const NOW = '2026-11-20T05:00:00.000Z';
@@ -129,4 +129,12 @@ test('the JSON schema is strict-mode ready (every property required, no extras)'
     for (const child of Object.values(s.properties ?? {})) check(child as never);
   };
   check(INTENT_SCHEMA as never);
+});
+
+test('Urdu speech written in Hindi script is detected, so it can be transcribed again as Urdu', () => {
+  assert.equal(hasDevanagari('मुझे दो किलो टमाटर चाहिए'), true);
+  assert.equal(hasDevanagari('مجھے دو کلو ٹماٹر چاہئیں'), false);
+  assert.equal(hasDevanagari('do kilo tamatar chahiye'), false);
+  assert.equal(transcribeLanguage('ur'), 'ur');
+  assert.equal(transcribeLanguage('en'), null);
 });

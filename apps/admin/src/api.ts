@@ -3,8 +3,8 @@ import type { Partner, PartnerStatus } from '@homecare/shared/db-types';
 import { supabase } from './supabase';
 
 export type PartnerWithProfile = Partner & { profiles: { full_name: string | null; phone: string | null } | null };
-export type DocumentKind = 'cnic_front' | 'cnic_back' | 'selfie';
-export const DOCUMENT_KINDS: DocumentKind[] = ['cnic_front', 'cnic_back', 'selfie'];
+export type DocumentKind = 'cnic_front' | 'cnic_back' | 'selfie' | 'license' | 'vehicle_reg' | 'vehicle_photo';
+export const DOCUMENT_KINDS: DocumentKind[] = ['cnic_front', 'cnic_back', 'selfie', 'license', 'vehicle_reg', 'vehicle_photo'];
 
 /** A partner counts as online only if their last location is recent. */
 export const ONLINE_FRESH_MS = 2 * 60 * 1000;

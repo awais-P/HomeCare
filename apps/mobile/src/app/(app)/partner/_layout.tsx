@@ -8,6 +8,7 @@ export default function PartnerLayout() {
     <PartnerProvider>
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="orders" />
         <Stack.Screen name="apply" />
         <Stack.Screen name="documents" />
         <Stack.Screen name="account" />

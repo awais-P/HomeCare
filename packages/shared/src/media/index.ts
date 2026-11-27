@@ -23,7 +23,15 @@ export async function pickPhoto(
   }
   const asset = result.canceled ? undefined : result.assets[0];
   if (!asset?.base64) return { status: 'cancelled' };
-  return { status: 'ok', photo: { base64: asset.base64, mimeType: asset.mimeType ?? 'image/jpeg' } };
+  return { status: 'ok', photo: { base64: asset.base64, mimeType: uploadMimeType(asset.mimeType) } };
+}
+
+/**
+ * Storage only accepts JPEG, PNG and WebP. Phones sometimes report "image/jpg", "image/heic" or
+ * nothing; the picker re-encodes photos it compresses as JPEG, so anything else is sent as JPEG.
+ */
+export function uploadMimeType(reported: string | null | undefined): 'image/jpeg' | 'image/png' | 'image/webp' {
+  return reported === 'image/png' ? 'image/png' : reported === 'image/webp' ? 'image/webp' : 'image/jpeg';
 }
 
 export function photoExtension(mimeType: string): 'png' | 'webp' | 'jpg' {

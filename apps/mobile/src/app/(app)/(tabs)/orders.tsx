@@ -14,6 +14,8 @@ import { AppText, Badge, Button, Card, EmptyState, IconCircle, InlineMessage } f
 import { listMyJobs } from '@/features/jobs/api';
 import { listMyOrders } from '@/features/orders/api';
 
+import { MenuButton } from '@/features/menu/side-menu';
+
 /** One row in the list: a Sauda Run order or an ustaad booking. */
 type Item = {
   key: string;
@@ -101,7 +103,10 @@ export default function OrdersScreen() {
             }}
           />
         }>
-        <AppText variant="title">{t('orders.title')}</AppText>
+        <View style={styles.titleRow}>
+          <MenuButton />
+          <AppText variant="title">{t('orders.title')}</AppText>
+        </View>
         <View style={styles.actions}>
           <Button label={t('order.new.title')} icon="bag-add-outline" onPress={() => router.push('/order/new')} />
           <Button label={t('ustaad.book')} icon="construct-outline" variant="secondary" onPress={() => router.push('/job/new')} />
@@ -161,6 +166,7 @@ function Section({ title, items }: { title: string; items: Item[] }) {
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },
   content: { padding: spacing.xl, gap: spacing.lg },
   actions: { gap: spacing.sm },

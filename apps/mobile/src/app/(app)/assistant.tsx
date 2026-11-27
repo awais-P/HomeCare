@@ -84,7 +84,7 @@ function NameStep({ current }: { current: string | null }) {
 }
 
 function Conversation({ name }: { name: string }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const colors = useColors();
   const row = useRowDirection();
   const { profile } = useAuth();
@@ -112,7 +112,7 @@ function Conversation({ name }: { name: string }) {
     setError(null);
     stopSpeaking();
     try {
-      const { transcript, result } = await askAssistant({ ...input, history: history() });
+      const { transcript, result } = await askAssistant({ ...input, history: history(), language });
       if (!transcript) {
         setError('assistant.errors.empty');
         return;

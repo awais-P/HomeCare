@@ -3,18 +3,28 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { useI18n, useRowDirection } from '@homecare/shared/i18n';
+import { useI18n, useRowDirection, type TranslationKey } from '@homecare/shared/i18n';
 import { spacing, useColors } from '@homecare/shared/theme';
 import { AppText, BackHeader, Badge, Button, Card, IconCircle, InlineMessage, Screen } from '@homecare/shared/ui';
 
-import { DOCUMENT_KINDS, pickDocumentPhoto, type DocumentKind } from '@/features/partner/documents';
+import { pickDocumentPhoto, requiredDocuments, type DocumentKind } from '@/features/partner/documents';
 import { submitErrorMessage } from '@/features/partner/labels';
 import { usePartner } from '@/features/partner/partner-provider';
 
-const DOC_ICON: Record<DocumentKind, 'card-outline' | 'card' | 'happy-outline'> = {
+const DOC_ICON: Record<DocumentKind, 'card-outline' | 'card' | 'happy-outline' | 'id-card-outline' | 'document-text-outline' | 'bicycle-outline'> = {
   cnic_front: 'card-outline',
   cnic_back: 'card',
   selfie: 'happy-outline',
+  license: 'id-card-outline',
+  vehicle_reg: 'document-text-outline',
+  vehicle_photo: 'bicycle-outline',
+};
+
+const DOC_HINT: Partial<Record<DocumentKind, TranslationKey>> = {
+  selfie: 'partner.docs.selfieHint',
+  license: 'partner.docs.licenseHint',
+  vehicle_reg: 'partner.docs.vehicle_regHint',
+  vehicle_photo: 'partner.docs.vehicle_photoHint',
 };
 
 /** Step 2 of the application: CNIC front, CNIC back and a selfie, then submit for review. */
@@ -28,7 +38,8 @@ export default function DocumentsScreen() {
   if (!partner) return <Redirect href="/partner/apply" />;
   if (!['draft', 'rejected'].includes(partner.status)) return <Redirect href="/partner" />;
 
-  const missing = DOCUMENT_KINDS.filter((kind) => !documents.has(kind));
+  const needed = requiredDocuments(partner);
+  const missing = needed.filter((kind) => !documents.has(kind));
 
   const choose = async (kind: DocumentKind, source: 'camera' | 'library') => {
     setNotice(null);
@@ -86,7 +97,7 @@ export default function DocumentsScreen() {
           <InlineMessage tone="error" message={t('partner.status.rejectedReason', { reason: partner.status_reason })} />
         ) : null}
 
-        {DOCUMENT_KINDS.map((kind) => (
+        {needed.map((kind) => (
           <DocumentCard
             key={kind}
             kind={kind}
@@ -127,9 +138,9 @@ function DocumentCard({
         <IconCircle icon={DOC_ICON[kind]} tint={done ? 'successSoft' : 'primarySoft'} color={done ? 'success' : 'primary'} />
         <View style={styles.flex}>
           <AppText variant="bodyStrong">{t(`partner.docs.${kind}`)}</AppText>
-          {kind === 'selfie' ? (
+          {DOC_HINT[kind] ? (
             <AppText variant="caption" color="textMuted">
-              {t('partner.docs.selfieHint')}
+              {t(DOC_HINT[kind])}
             </AppText>
           ) : null}
         </View>

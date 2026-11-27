@@ -4,7 +4,7 @@ import { StyleSheet, View, type TextInputInstance } from 'react-native';
 import { AppText, Button, IconCircle, InlineMessage, Screen, SegmentedControl, TextField } from '../../ui';
 import { useAuth } from '../auth-provider';
 import { errorMessageKey } from '../errors';
-import { formatCnicInput, formatDobInput, isValidCnic, parseDob } from '../identity';
+import { formatDobInput, parseDob } from '../identity';
 import { formatE164ForDisplay } from '../phone';
 import { validateEmail, validateName } from '../profile-form';
 import { useI18n } from '../../i18n';
@@ -13,14 +13,14 @@ import type { AppLanguage } from '../../lib/database.types';
 import { spacing } from '../../theme';
 
 /**
- * Last sign-up step, like inDrive: name, date of birth and CNIC (once), plus optional email and
- * the app language. Google accounts arrive with their name filled in.
+ * Sign-up details: name and date of birth (18+), plus optional email and the app language.
+ * Google accounts arrive with their name filled in. (Riders and ustaads give their CNIC when they
+ * apply in rider mode.)
  */
 export function ProfileSetupScreen() {
   const { t, language, setLanguage } = useI18n();
   const { profile, session, saveIdentity, updateProfile, signOut } = useAuth();
   const dobRef = useRef<TextInputInstance>(null);
-  const cnicRef = useRef<TextInputInstance>(null);
 
   const meta = session?.user.user_metadata ?? {};
   const googleName = typeof meta.full_name === 'string' ? meta.full_name : typeof meta.name === 'string' ? meta.name : '';
@@ -29,7 +29,6 @@ export function ProfileSetupScreen() {
   const [name, setName] = useState(profile?.full_name ?? googleName);
   const [email, setEmail] = useState(profile?.email ?? session?.user.email ?? '');
   const [dob, setDob] = useState('');
-  const [cnic, setCnic] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [apiError, setApiError] = useState<TranslationKey | null>(null);
@@ -37,7 +36,7 @@ export function ProfileSetupScreen() {
   const dobIso = parseDob(dob);
   const nameOk = validateName(name);
   const emailOk = validateEmail(email);
-  const identityOk = !needsIdentity || (dobIso !== null && isValidCnic(cnic));
+  const identityOk = !needsIdentity || dobIso !== null;
 
   const submit = async () => {
     setSubmitted(true);
@@ -45,8 +44,8 @@ export function ProfileSetupScreen() {
     if (!nameOk || !emailOk || !identityOk || saving) return;
     setSaving(true);
     try {
-      // Identity first: it is the step that can be refused (e.g. CNIC already used).
-      if (needsIdentity && dobIso) await saveIdentity(dobIso, cnic);
+      // Date of birth first: it is the step that can be refused (under 18).
+      if (needsIdentity && dobIso) await saveIdentity(dobIso);
       await updateProfile({
         full_name: name.trim().replace(/\s+/g, ' '),
         email: email.trim() === '' ? null : email.trim().toLowerCase(),
@@ -91,8 +90,7 @@ export function ProfileSetupScreen() {
             submitBehavior="submit"
           />
           {needsIdentity ? (
-            <>
-              <TextField
+            <TextField
                 ref={dobRef}
                 label={t('identity.dobLabel')}
                 placeholder={t('identity.dobPlaceholder')}
@@ -103,23 +101,7 @@ export function ProfileSetupScreen() {
                 forceLTR
                 autoComplete="birthdate-full"
                 maxLength={10}
-                returnKeyType="next"
-                onSubmitEditing={() => cnicRef.current?.focus()}
-                submitBehavior="submit"
               />
-              <TextField
-                ref={cnicRef}
-                label={t('identity.cnicLabel')}
-                placeholder={t('identity.cnicPlaceholder')}
-                hint={t('identity.cnicHint')}
-                value={cnic}
-                onChangeText={(text) => setCnic(formatCnicInput(text))}
-                error={submitted && !isValidCnic(cnic) ? t('identity.cnicInvalid') : null}
-                keyboardType="number-pad"
-                forceLTR
-                maxLength={15}
-              />
-            </>
           ) : null}
           <TextField
             label={t('profile.emailLabel')}

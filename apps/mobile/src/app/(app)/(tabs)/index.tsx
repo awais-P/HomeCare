@@ -9,7 +9,9 @@ import { useAddresses } from '@/features/addresses/addresses-provider';
 import { addressSummary, addressTitle, LABEL_ICON } from '@/features/addresses/labels';
 import { setLocationDraft } from '@/features/addresses/location-draft';
 import { useAuth } from '@homecare/shared/auth';
+import { avatarUrl } from '@homecare/shared/lib';
 import { AvailabilityLine } from '@/features/home/availability';
+import { MenuButton } from '@/features/menu/side-menu';
 import { ServiceTile } from '@/features/home/service-tile';
 import { getDeviceLocation } from '@homecare/shared/location';
 import { AppMap, type AppMapHandle, DEFAULT_CENTER, useNearbyPartners } from '@homecare/shared/map';
@@ -79,12 +81,13 @@ export default function HomeScreen() {
 
       {/* Top: greeting pill -> Account */}
       <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm, flexDirection: row }]} pointerEvents="box-none">
+        <MenuButton floating />
         <Pressable
-          onPress={() => router.navigate('/account')}
+          onPress={() => router.navigate('/edit-profile')}
           accessibilityRole="button"
-          accessibilityLabel={t('tabs.account')}
+          accessibilityLabel={t('menu.profile')}
           style={[styles.greeting, { flexDirection: row, backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Avatar name={profile?.full_name} size={32} />
+          <Avatar name={profile?.full_name} uri={avatarUrl(profile?.avatar_path)} size={32} />
           <AppText variant="label" numberOfLines={1} style={styles.greetingText}>
             {t('home.greeting', { name: firstName })}
           </AppText>
@@ -232,7 +235,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  topBar: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', paddingHorizontal: spacing.lg },
+  topBar: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
   availability: {
     position: 'absolute',
     left: spacing.lg,
@@ -256,7 +259,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
     borderWidth: 1,
-    maxWidth: '75%',
+    maxWidth: '60%',
     shadowColor: '#000',
     shadowOpacity: 0.12,
     shadowRadius: 8,

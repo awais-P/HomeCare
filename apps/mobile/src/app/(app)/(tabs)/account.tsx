@@ -8,6 +8,7 @@ import { useI18n, useRowDirection } from '@homecare/shared/i18n';
 import type { AppLanguage } from '@homecare/shared/lib';
 import { radius, spacing, useColors } from '@homecare/shared/theme';
 
+import { MenuButton } from '@/features/menu/side-menu';
 import { switchToPartnerMode } from '@/features/mode/switch-mode';
 
 export default function AccountScreen() {
@@ -31,7 +32,10 @@ export default function AccountScreen() {
   return (
     <Screen edges={['top']}>
       <View style={styles.content}>
-        <AppText variant="title">{t('account.title')}</AppText>
+        <View style={styles.titleRow}>
+          <MenuButton />
+          <AppText variant="title">{t('menu.settings')}</AppText>
+        </View>
 
         <Card style={[styles.profileCard, { flexDirection: row }]}>
           <Avatar name={profile?.full_name} />
@@ -124,6 +128,7 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },
   content: { gap: spacing.lg },
   profileCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },

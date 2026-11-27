@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { VoiceNotePlayer } from '@homecare/shared/audio';
-import { errorMessageKey } from '@homecare/shared/auth';
+import { errorDetail, errorMessageKey } from '@homecare/shared/auth';
 import { useI18n, useRowDirection } from '@homecare/shared/i18n';
 import type { Order, OrderEvent, Substitution } from '@homecare/shared/lib';
 import {
@@ -24,6 +24,7 @@ import { radius, spacing, useColors } from '@homecare/shared/theme';
 import { AppText, BackHeader, Badge, Button, Card, Divider, IconCircle, InlineMessage, Screen } from '@homecare/shared/ui';
 
 import { PartnerCard } from '@/features/tracking/partner-card';
+import { SearchingMap } from '@/features/tracking/searching-map';
 import { TripMap } from '@/features/tracking/trip-map';
 import {
   answerSubstitution,
@@ -170,7 +171,11 @@ export default function OrderDetailScreen() {
             setOrder(await cancelOrder(order.id));
             load();
           } catch (e) {
-            setMessage(t(orderErrorKey(e) ?? errorMessageKey(e)));
+            const known = orderErrorKey(e);
+            const key = known ?? errorMessageKey(e);
+            // While testing, a generic error also shows the technical reason.
+            setMessage(key === 'errors.generic' ? `${t(key)} (${errorDetail(e)})` : t(key));
+            load();
           } finally {
             setBusy(false);
           }
@@ -210,6 +215,9 @@ export default function OrderDetailScreen() {
   return (
     <Screen header={<BackHeader title={t('order.detail.title', { code: order.code })} />}>
       <View style={styles.content}>
+        {/* Looking for a rider: radar map, 3 km then 6 km */}
+        {order.status === 'requested' && home ? <SearchingMap home={home} createdAt={order.created_at} /> : null}
+
         {/* Once a rider accepts: the live map and who is coming, like inDrive */}
         {riderPoint && home ? (
           <TripMap

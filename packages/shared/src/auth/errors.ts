@@ -39,6 +39,8 @@ export function errorMessageKey(error: unknown): TranslationKey {
   // Postgres errors raised by our database functions (e.g. save_identity).
   const message =
     error instanceof Error ? error.message : typeof error === 'object' && error && 'message' in error ? String(error.message) : String(error ?? '');
+  if (message.includes('order_finished')) return 'errors.orderFinished';
+  if (message.includes('JWT expired') || message.includes('invalid JWT')) return 'errors.sessionExpired';
   if (message.includes('cnic_taken')) return 'errors.cnicTaken';
   if (message.includes('cnic_invalid')) return 'errors.cnicInvalid';
   if (message.includes('too_young')) return 'errors.tooYoung';
@@ -46,4 +48,13 @@ export function errorMessageKey(error: unknown): TranslationKey {
   if (message.includes('provider is not enabled') || message.includes('Unsupported provider')) return 'errors.providerDisabled';
   if (/network request failed|failed to fetch|network/i.test(message)) return 'errors.network';
   return 'errors.generic';
+}
+
+/** A short technical hint shown after "Something went wrong" while testing (e.g. "P0001 order_finished"). */
+export function errorDetail(error: unknown): string {
+  if (!error || typeof error !== 'object') return '';
+  const e = error as { code?: unknown; message?: unknown };
+  const code = typeof e.code === 'string' ? e.code : '';
+  const message = typeof e.message === 'string' ? e.message.slice(0, 80) : '';
+  return [code, message].filter(Boolean).join(' ');
 }

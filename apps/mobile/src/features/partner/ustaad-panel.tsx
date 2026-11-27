@@ -12,6 +12,7 @@ import { spacing, useColors } from '@homecare/shared/theme';
 import { AppText, Badge, Button, Card, IconCircle, InlineMessage } from '@homecare/shared/ui';
 
 import { JobOfferCard } from './job-offer-card';
+import { NearbySummary } from './nearby-summary';
 import { acceptJob, listOpenJobs, myJobOffer, myJobs, respondJobOffer } from './ustaad-jobs';
 
 const REFRESH_MS = 10_000;
@@ -28,7 +29,7 @@ const errorKey = (e: unknown): TranslationKey => {
  * Ustaad's jobs: their booked jobs (in progress first), an automatic offer with a countdown,
  * and open jobs nearby for their trades.
  */
-export function UstaadPanel({ partner, online }: { partner: Partner; online: boolean }) {
+export function UstaadPanel({ partner, online, compact = false }: { partner: Partner; online: boolean; compact?: boolean }) {
   const { t } = useI18n();
   const colors = useColors();
   const row = useRowDirection();
@@ -117,7 +118,7 @@ export function UstaadPanel({ partner, online }: { partner: Partner; online: boo
 
   return (
     <View style={styles.list}>
-      {mine.map((job) => (
+      {(compact ? mine.slice(0, 1) : mine).map((job) => (
         <Card
           key={job.id}
           onPress={() => router.push({ pathname: '/partner/work/[id]', params: { id: job.id } })}
@@ -150,8 +151,9 @@ export function UstaadPanel({ partner, online }: { partner: Partner; online: boo
         />
       ) : null}
 
-      <AppText variant="heading">{t('jobs.title')}</AppText>
-      {!online ? (
+      {compact ? (offer ? null : <NearbySummary count={open.length} online={online} kind="ustaad" />) : null}
+      {compact ? null : <AppText variant="heading">{t('jobs.title')}</AppText>}
+      {compact ? null : !online ? (
         <AppText variant="caption" color="textMuted">
           {t('jobs.goOnlineFirst')}
         </AppText>
@@ -161,7 +163,7 @@ export function UstaadPanel({ partner, online }: { partner: Partner; online: boo
         </AppText>
       ) : null}
       {message ? <InlineMessage tone="error" message={t(message)} /> : null}
-      {open.map((job) => (
+      {(compact ? [] : open).map((job) => (
         <Card key={job.id} style={styles.job}>
           <View style={[styles.jobTop, { flexDirection: row }]}>
             <IconCircle icon={TRADE_ICON[job.trade]} tint="ustaadSoft" color="ustaad" size={40} />

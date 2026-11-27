@@ -4,13 +4,14 @@ import { Linking, StyleSheet, View } from 'react-native';
 
 import { ChatButton, type ChatThread } from '@homecare/shared/chat';
 import { useI18n, useRowDirection, type TranslationKey } from '@homecare/shared/i18n';
-import { supabase } from '@homecare/shared/lib';
+import { avatarUrl, supabase } from '@homecare/shared/lib';
 import { radius, spacing, useColors } from '@homecare/shared/theme';
 import { AppText, Avatar, Button, Card } from '@homecare/shared/ui';
 
 type Assigned = {
   name: string | null;
   phone: string | null;
+  avatar_path: string | null;
   vehicle_type: string | null;
   vehicle_number: string | null;
   rating_avg: number | null;
@@ -66,7 +67,7 @@ export function PartnerCard({
   return (
     <Card style={styles.card}>
       <View style={[styles.top, { flexDirection: row }]}>
-        <Avatar name={partner.name} size={60} />
+        <Avatar name={partner.name} uri={avatarUrl(partner.avatar_path)} size={60} />
         <View style={styles.flex}>
           <AppText variant="caption" color="textMuted">
             {t(role === 'rider' ? 'order.detail.rider' : 'ujob.detail.ustaad')}

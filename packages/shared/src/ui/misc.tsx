@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useI18n } from '../i18n/i18n-provider';
 import { MIN_TOUCH, radius, spacing, useColors, type ColorToken } from '../theme';
@@ -83,8 +83,12 @@ export function IconCircle({
 
 /* ------------------------------------------------------------------ Avatar */
 
-export function Avatar({ name, size = 56 }: { name?: string | null; size?: number }) {
+/** Profile photo when there is one (`uri`), otherwise the initials. */
+export function Avatar({ name, size = 56, uri }: { name?: string | null; size?: number; uri?: string | null }) {
   const colors = useColors();
+  if (uri) {
+    return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surfaceAlt }} accessibilityIgnoresInvertColors />;
+  }
   const initials =
     (name ?? '')
       .trim()

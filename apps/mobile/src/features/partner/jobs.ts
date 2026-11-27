@@ -27,6 +27,19 @@ export async function myActiveOrder(riderId: string): Promise<Order | null> {
   return data;
 }
 
+/** Orders this rider delivered (or that were cancelled while theirs), newest first. */
+export async function myPastOrders(riderId: string): Promise<Order[]> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*')
+    .eq('rider_id', riderId)
+    .in('status', ['delivered', 'cancelled'])
+    .order('created_at', { ascending: false })
+    .limit(30);
+  if (error) throw error;
+  return data;
+}
+
 export async function getOrder(orderId: string): Promise<Order | null> {
   const { data, error } = await supabase.from('orders').select('*').eq('id', orderId).maybeSingle();
   if (error) throw error;

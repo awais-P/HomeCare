@@ -2,7 +2,7 @@
   "name": "@homecare/site",
   "version": "0.1.0",
   "private": true,
-  "description": "Public HomeCare pages: Terms of Service, Privacy Policy, account deletion (needed for Google Play).",
+  "description": "The HomeCare website: home, errands, home services, earn, safety, about, support, plus Terms, Privacy, account deletion and live trip tracking.",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5174",

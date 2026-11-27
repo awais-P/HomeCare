@@ -123,7 +123,8 @@ grant execute on function public.nearby_partners(double precision, double precis
 -- vehicle, rating, completed jobs and since when they work with HomeCare. Only for the customer
 -- of that order or booking, and only while it is active.
 -- ---------------------------------------------------------------------------
-create or replace function public.assigned_partner(p_kind text, p_id uuid)
+drop function if exists public.assigned_partner(text, uuid);
+create function public.assigned_partner(p_kind text, p_id uuid)
 returns table (name text, phone text, vehicle_type text, vehicle_number text,
                rating_avg numeric, rating_count integer, completed integer, member_since timestamptz)
 language plpgsql

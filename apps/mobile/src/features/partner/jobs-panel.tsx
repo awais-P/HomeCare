@@ -11,6 +11,7 @@ import { spacing, useColors } from '@homecare/shared/theme';
 import { AppText, Badge, Button, Card, IconCircle, InlineMessage } from '@homecare/shared/ui';
 
 import { acceptOrder, listOpenOrders, myActiveOrder, myOffer, respondOffer } from './jobs';
+import { NearbySummary } from './nearby-summary';
 import { OfferCard } from './offer-card';
 import { UstaadPanel } from './ustaad-panel';
 
@@ -21,7 +22,11 @@ const REFRESH_MS = 10_000;
  * Rider's jobs: the order in progress if there is one; otherwise an automatic offer (nearest
  * rider first, a few seconds to accept) and the open orders nearby (first to accept gets it).
  */
-export function JobsPanel({ partner, online }: { partner: Partner; online: boolean }) {
+/**
+ * `compact` (rider home): the order in progress, or the offer on screen, or a one-line summary
+ * that opens the orders page. Full (orders page): everything, including the open orders list.
+ */
+export function JobsPanel({ partner, online, compact = false }: { partner: Partner; online: boolean; compact?: boolean }) {
   const { t } = useI18n();
   const colors = useColors();
   const row = useRowDirection();
@@ -113,7 +118,7 @@ export function JobsPanel({ partner, online }: { partner: Partner; online: boole
   }, [reload]);
 
   if (!isRider) {
-    return <UstaadPanel partner={partner} online={online} />;
+    return <UstaadPanel partner={partner} online={online} compact={compact} />;
   }
 
   if (active) {
@@ -133,6 +138,26 @@ export function JobsPanel({ partner, online }: { partner: Partner; online: boole
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.textSubtle} />
       </Card>
+    );
+  }
+
+  if (compact) {
+    return (
+      <View style={styles.list}>
+        {offer ? (
+          <OfferCard
+            offer={offer.offer}
+            deadline={offer.deadline}
+            busy={answering}
+            onAccept={() => void answerOffer(true)}
+            onDecline={() => void answerOffer(false)}
+            onExpire={expireOffer}
+          />
+        ) : (
+          <NearbySummary count={open.length} online={online} kind="rider" />
+        )}
+        {message ? <InlineMessage tone="error" message={t(message)} /> : null}
+      </View>
     );
   }
 

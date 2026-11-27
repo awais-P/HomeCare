@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { formatE164ForDisplay, useAuth } from '@homecare/shared/auth';
@@ -10,12 +11,22 @@ import { AppText, Avatar, BackHeader, Card, Divider, ListItem, Screen, Segmented
 
 import { ROLE_KEY } from '@/features/partner/labels';
 import { switchToCustomerMode } from '@/features/mode/switch-mode';
+import {
+  backgroundPermission,
+  openAppSettings,
+  requestBackgroundPermission,
+  type BackgroundPermission,
+} from '@/features/partner/background-location';
 import { usePartner } from '@/features/partner/partner-provider';
 
 export default function PartnerAccountScreen() {
   const { t, language, setLanguage } = useI18n();
   const { profile, updateProfile, signOut } = useAuth();
   const { partner } = usePartner();
+  const [background, setBackground] = useState<BackgroundPermission | null>(null);
+  useEffect(() => {
+    void backgroundPermission().then(setBackground);
+  }, []);
   const colors = useColors();
   const row = useRowDirection();
 
@@ -63,6 +74,16 @@ export default function PartnerAccountScreen() {
 
         <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <ListItem icon="person-outline" title={t('account.editProfile')} onPress={() => router.push('/edit-profile')} />
+          <Divider inset={spacing.lg} />
+          <ListItem icon="receipt-outline" title={t('riderOrders.title')} onPress={() => router.push('/partner/orders')} />
+          <Divider inset={spacing.lg} />
+          {/* Optional: keep sharing location while the phone is locked (Android asks in Settings). */}
+          <ListItem
+            icon="lock-closed-outline"
+            title={t('bgLocation.settingItem')}
+            value={background === 'granted' ? t('bgLocation.settingOn') : t('bgLocation.settingOff')}
+            onPress={() => void (background === 'denied' ? openAppSettings() : requestBackgroundPermission().then(setBackground))}
+          />
           <Divider inset={spacing.lg} />
           <ListItem icon="help-circle-outline" title={t('account.help')} value={t('common.comingSoon')} disabled />
         </View>

@@ -6,12 +6,12 @@ import { join } from 'node:path';
 // Checks the database setup on an in-memory Postgres (PGlite + PostGIS) with a minimal stand-in
 // for Supabase's auth schema. Two scenarios:
 //   A. every file in supabase/migrations, in order (what the Supabase CLI would apply)
-//   B. the dashboard scripts SETUP_01..11, each run TWICE, with a user who signed up
+//   B. the dashboard scripts SETUP_01..13, each run TWICE, with a user who signed up
 //      beforehand (what a teammate pastes into the SQL Editor)
 // Run: npm run db:test
 const supabaseDir = join(import.meta.dirname, '..');
 const migrationsDir = join(supabaseDir, 'migrations');
-const editorScripts = ['SETUP_01_PROFILES.sql', 'SETUP_02_ADDRESSES_AND_ZONES.sql', 'SETUP_03_PARTNERS.sql', 'SETUP_04_ORDERS_AND_ACCOUNT.sql', 'SETUP_05_SAUDA_LIVE.sql', 'SETUP_06_USTAAD.sql', 'SETUP_07_CHAT.sql', 'SETUP_08_SAFETY.sql', 'SETUP_09_ASSISTANT.sql', 'SETUP_10_ONE_APP.sql', 'SETUP_11_SIGNUP_AND_NEARBY.sql'].map((f) =>
+const editorScripts = ['SETUP_01_PROFILES.sql', 'SETUP_02_ADDRESSES_AND_ZONES.sql', 'SETUP_03_PARTNERS.sql', 'SETUP_04_ORDERS_AND_ACCOUNT.sql', 'SETUP_05_SAUDA_LIVE.sql', 'SETUP_06_USTAAD.sql', 'SETUP_07_CHAT.sql', 'SETUP_08_SAFETY.sql', 'SETUP_09_ASSISTANT.sql', 'SETUP_10_ONE_APP.sql', 'SETUP_11_SIGNUP_AND_NEARBY.sql', 'SETUP_12_ROUND3.sql', 'SETUP_13_RIDER_FIXES.sql'].map((f) =>
   readFileSync(join(supabaseDir, f), 'utf8'),
 );
 
@@ -41,6 +41,8 @@ async function freshDb() {
     create table auth.users (id uuid primary key default gen_random_uuid(), phone text, email text, raw_user_meta_data jsonb default '{}');
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
     -- Minimal stand-in for Supabase Storage
     create schema storage;
     grant usage on schema storage to anon, authenticated;
@@ -130,7 +132,7 @@ async function checkAddressesAndZones(db) {
   const bob = await newUser('923010000002');
 
   const zoneCount = (await db.query(`select count(*)::int n from service_zones where is_active`)).rows[0].n;
-  ok(zoneCount === 6, `6 pilot zones seeded (got ${zoneCount})`);
+  ok(zoneCount === 2, `service area: Islamabad and Rawalpindi zones active (got ${zoneCount})`);
 
   const insertAddress = (p, extra = '') =>
     db.query(
@@ -141,12 +143,16 @@ async function checkAddressesAndZones(db) {
 
   await asUser(alice, async () => {
     const inside = (await db.query(`select check_service_area($1, $2) r`, [G10.lat, G10.lng])).rows[0].r;
-    ok(inside.inside === true && inside.zone_name === 'G-9 / G-10 / G-11', 'check_service_area: G-10 is inside its own zone (' + inside.zone_name + ')');
+    ok(inside.inside === true && inside.zone_name === 'Islamabad', 'check_service_area: G-10 is inside the Islamabad zone (' + inside.zone_name + ')');
     const outside = (await db.query(`select check_service_area($1, $2) r`, [LAHORE.lat, LAHORE.lng])).rows[0].r;
     ok(outside.inside === false, 'check_service_area: Lahore is outside');
     const geo = (await db.query(`select service_zones_geojson() g`)).rows[0].g;
-    ok(geo.type === 'FeatureCollection' && geo.features.length === 6 && geo.features[0].geometry.type === 'MultiPolygon',
-      'service_zones_geojson returns 6 MultiPolygon features');
+    ok(geo.type === 'FeatureCollection' && geo.features.length === 2 && geo.features[0].geometry.type === 'MultiPolygon',
+      'service_zones_geojson returns the 2 city zones');
+    const pindi = (await db.query(`select check_service_area(33.5651, 73.0169) r`)).rows[0].r;
+    ok(pindi.inside === true && pindi.zone_name === 'Rawalpindi', 'Saddar, Rawalpindi is inside the Rawalpindi zone');
+    const bahria = (await db.query(`select check_service_area(33.5400, 73.1200) r`)).rows[0].r;
+    ok(bahria.inside === true, 'Bahria Town / DHA area is served');
 
     const a1 = (await insertAddress(G10)).rows[0];
     ok(a1.is_default === true && a1.zone_id !== null && a1.user_id === alice, 'first address: default, zone set, owned');
@@ -242,6 +248,9 @@ async function checkPartners(db) {
     const stillMissing = await expectErr(`select submit_partner_application()`, 'submit without selfie rejected');
     ok(stillMissing !== null, 'missing selfie blocks submission');
     await upload(rider, 'selfie.jpg');
+    const noLicence = await expectErr(`select submit_partner_application()`, 'motorbike rider without licence, registration and vehicle photo rejected');
+    ok(noLicence?.includes('application_incomplete'), 'error is application_incomplete');
+    for (const f of ['license.jpg', 'vehicle_reg.jpg', 'vehicle_photo.jpg']) await upload(rider, f);
     const submitted = (await db.query(`select (submit_partner_application()).status s`)).rows[0].s;
     ok(submitted === 'pending', 'complete application submitted -> pending');
 
@@ -276,7 +285,7 @@ async function checkPartners(db) {
     ok((await db.query(`select is_admin() a`)).rows[0].a === true, 'admin is recognised');
     const all = (await db.query(`select p.id, pr.full_name from partners p join profiles pr on pr.id = p.id order by pr.full_name`)).rows;
     ok(all.length === 2 && all[0].full_name === 'Rider One', 'admin sees all partners with names');
-    ok((await db.query(`select * from storage.objects where bucket_id = 'partner-documents'`)).rows.length === 6,
+    ok((await db.query(`select * from storage.objects where bucket_id = 'partner-documents'`)).rows.length === 9,
       'admin can read all partner documents');
     const noReason = await expectErr(`select review_partner($1, 'rejected')`, 'reject without a reason refused', [ustaad]);
     ok(noReason?.includes('reason_required'), 'error is reason_required');
@@ -540,6 +549,18 @@ async function checkSaudaLive(db) {
   let offers = await offersOf(o1);
   ok(offers.length === 1 && offers[0].rider_id === r1 && offers[0].status === 'offered', 'new order offered to the nearest online rider');
   ok((await outbox(r1)).some((n) => n.kind === 'new_offer'), 'rider gets a new-offer notification');
+
+  // Customer cancels while a rider still has the offer on screen (the case seen on phones).
+  let tmp;
+  await asUser(customer, async () => {
+    tmp = (await db.query(`select id from place_sauda_order($1, 'grocery', 'Cancel me')`, [addressId])).rows[0].id;
+  });
+  ok((await offersOf(tmp)).some((f) => f.status === 'offered'), 'second waiting order is offered to the next free rider');
+  await asUser(customer, async () => {
+    const c = (await db.query(`select status from cancel_order($1)`, [tmp])).rows[0];
+    ok(c?.status === 'cancelled', 'customer cancels a waiting order that has an open offer');
+  });
+  ok((await offersOf(tmp)).every((f) => f.status === 'withdrawn'), "the rider's open offer is withdrawn");
 
   await asUser(r1, async () => {
     const mine = (await db.query(`select * from my_offer()`)).rows;
@@ -1295,6 +1316,105 @@ async function checkSignupAndNearby(db) {
   await db.query(`delete from partners where id = any($1)`, [near]);
 }
 
+// ----------------------------------------------------------------------- Round 3: search radius, expiry, profile
+async function checkRound3(db) {
+  const { expectErr, asUser, newUser } = helpers(db);
+  const cust = await newUser('923099000001');
+  const far = await newUser('923099000002');
+  await db.query(`update profiles set full_name = 'Round Three' where id = $1`, [cust]);
+  // Rider ~4.5 km from G-10: outside the first 3 km, inside the 6 km reach.
+  await db.query(`insert into partners (id, role, status, is_online, last_latitude, last_longitude, last_seen_at)
+                  values ($1, 'rider', 'approved', true, 33.676, 73.0635, now())`, [far]);
+  let addr, order;
+  await asUser(cust, async () => {
+    addr = (await db.query(`insert into addresses (latitude, longitude, formatted_address, area)
+      values (33.676, 73.015, 'Street 9, G-10/2, Islamabad', 'G-10/2') returning id`)).rows[0].id;
+    order = (await db.query(`select id from place_sauda_order($1, 'grocery', 'Round 3 test')`, [addr])).rows[0].id;
+    ok(Number((await db.query(`select order_search_km(now()) km`)).rows[0].km) === 3, 'search starts within 3 km');
+  });
+  const offersFor = async () => (await db.query(`select rider_id from order_offers where order_id = $1`, [order])).rows;
+  ok(!(await offersFor()).some((f) => f.rider_id === far), 'rider 4.5 km away is not offered the order at first');
+  await db.query(`update orders set created_at = now() - interval '4 minutes' where id = $1`, [order]);
+  await db.query(`update order_offers set status = 'expired' where order_id = $1 and status = 'offered'`, [order]);
+  await db.query(`select dispatch_pending()`);
+  ok((await offersFor()).some((f) => f.rider_id === far), 'after 3 minutes the search widens to 6 km and reaches them');
+  await asUser(cust, async () => {
+    ok(Number((await db.query(`select order_search_km(now() - interval '4 minutes') km`)).rows[0].km) === 6, 'search reach is 6 km after 3 minutes');
+  });
+  await db.query(`update orders set created_at = now() - interval '11 minutes' where id = $1`, [order]);
+  await db.query(`update order_events set created_at = now() - interval '11 minutes' where order_id = $1`, [order]);
+  await db.query(`select dispatch_pending()`);
+  const expired = (await db.query(`select status, cancelled_by, cancel_reason, cancellation_fee from orders where id = $1`, [order])).rows[0];
+  ok(expired.status === 'cancelled' && expired.cancelled_by === null && expired.cancellation_fee === 0 && /No rider/.test(expired.cancel_reason),
+    'an order nobody accepts in 10 minutes is cancelled automatically, without a fee');
+  ok((await db.query(`select count(*)::int n from order_offers where order_id = $1 and status = 'offered'`, [order])).rows[0].n === 0, 'its open offer is withdrawn');
+  await db.query(`delete from partners where id = $1`, [far]);
+
+  // Profile: city, photo, date of birth without CNIC, phone verification time.
+  const pv = (await db.query(`select phone_verified_at from profiles where id = $1`, [cust])).rows[0].phone_verified_at;
+  ok(pv !== null, 'a phone sign-up counts as a verified phone');
+  const em = (await db.query(`insert into auth.users (email) values ('round3@example.com') returning id`)).rows[0].id;
+  ok((await db.query(`select phone_verified_at from profiles where id = $1`, [em])).rows[0].phone_verified_at === null, 'an email sign-up has no verified phone yet');
+  await db.exec(`update auth.users set phone = '923099000003' where id = '${em}'`);
+  ok((await db.query(`select phone_verified_at from profiles where id = $1`, [em])).rows[0].phone_verified_at !== null, 'adding a phone with a code marks it verified');
+  await asUser(cust, async () => {
+    ok((await db.query(`update profiles set city = 'rawalpindi', avatar_path = $2 where id = $1`, [cust, `${cust}/me.jpg`])).affectedRows === 1, 'customer sets their city and photo');
+    await expectErr(`update profiles set city = 'lahore' where id = $1`, 'only Islamabad or Rawalpindi', [cust]);
+    await expectErr(`update profiles set phone_verified_at = now() where id = $1`, 'the app cannot set the verification time itself', [cust]);
+    await db.query(`select save_identity('1992-03-03')`);
+    ok((await db.query(`select cnic from identities`)).rows[0]?.cnic === null, 'customers sign up with date of birth only (no CNIC)');
+    await db.query(`insert into storage.objects (bucket_id, name) values ('avatars', $1)`, [`${cust}/me.jpg`]);
+    await expectErr(`insert into storage.objects (bucket_id, name) values ('avatars', $1)`, "cannot upload into someone else's photo folder", [`${em}/me.jpg`]);
+    const stale = await expectErr(`select mark_phone_verified()`, 're-verifying needs a session from a fresh code');
+    ok(stale?.includes('code_required'), 'error is code_required');
+    const now = Math.floor(Date.now() / 1000);
+    await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ amr: [{ method: 'otp', timestamp: now }] })]);
+    ok((await db.query(`select mark_phone_verified() t`)).rows[0].t !== null, 'a fresh SMS code re-verifies the phone');
+    await db.query(`select set_config('request.jwt.claims', '', false)`);
+  });
+  await db.query(`delete from storage.objects where bucket_id = 'avatars'`);
+}
+
+// ----------------------------------------------------------------------- Round 4: rider bill photo, hand back from shop
+async function checkRound4(db) {
+  const { expectErr, asUser, newUser } = helpers(db);
+  const cust = await newUser('923099100001');
+  const rider = await newUser('923099100002');
+  await db.query(`update profiles set full_name = 'R4 Rider' where id = $1`, [rider]);
+  await db.query(`insert into partners (id, role, status, is_online, last_latitude, last_longitude, last_seen_at)
+                  values ($1, 'rider', 'approved', true, 33.676, 73.016, now())`, [rider]);
+  let order;
+  await asUser(cust, async () => {
+    const addr = (await db.query(`insert into addresses (latitude, longitude, formatted_address, area)
+      values (33.676, 73.015, 'Street 4, G-10/2, Islamabad', 'G-10/2') returning id`)).rows[0].id;
+    order = (await db.query(`select id from place_sauda_order($1, 'grocery', 'Round 4 test')`, [addr])).rows[0].id;
+  });
+  await asUser(rider, async () => {
+    const [offer] = (await db.query(`select * from my_offer()`)).rows;
+    ok(offer?.order_id === order, 'round 4: order offered to the nearby rider');
+    await db.query(`select respond_offer($1, true)`, [offer.offer_id]);
+    await db.query(`select advance_order($1, 'at_shop', 33.69, 73.015)`, [order]);
+    await db.query(`insert into storage.objects (bucket_id, name) values ('order-media', $1)`, [`bills/${order}.jpg`]);
+    ok((await db.query(`select name from storage.objects where bucket_id = 'order-media' and name = $1`, [`bills/${order}.jpg`])).rows.length === 1,
+      'rider can read back the bill photo while uploading it (upload works)');
+    const back = (await db.query(`select status, rider_id, delivery_fee from cancel_order($1, 'Shop closed')`, [order])).rows[0];
+    ok(back.status === 'requested' && back.rider_id === null && back.delivery_fee === null, 'rider can hand the order back from the shop (before buying)');
+  });
+  await asUser(rider, async () => {
+    ok((await db.query(`select name from storage.objects where bucket_id = 'order-media' and name = $1`, [`bills/${order}.jpg`])).rows.length === 0,
+      'after handing it back the rider no longer sees its bill');
+  });
+  // Placed 11 minutes ago but handed back just now: offered again, not expired.
+  await db.query(`update orders set created_at = now() - interval '11 minutes' where id = $1`, [order]);
+  await db.query(`select dispatch_pending()`);
+  ok((await db.query(`select status from orders where id = $1`, [order])).rows[0].status === 'requested', 'an order handed back late is not expired straight away');
+  await db.query(`update order_events set created_at = now() - interval '11 minutes' where order_id = $1`, [order]);
+  await db.query(`select dispatch_pending()`);
+  ok((await db.query(`select status from orders where id = $1`, [order])).rows[0].status === 'cancelled', '...but expires 10 minutes after it started waiting again');
+  await db.query(`delete from storage.objects where name = $1`, [`bills/${order}.jpg`]);
+  await db.query(`delete from partners where id = $1`, [rider]);
+}
+
 // --- A. migrations -----------------------------------------------------------------------
 console.log('\n== A. supabase/migrations');
 {
@@ -1312,10 +1432,12 @@ console.log('\n== A. supabase/migrations');
   await checkSafety(db);
   await checkAssistant(db);
   await checkSignupAndNearby(db);
+  await checkRound3(db);
+  await checkRound4(db);
 }
 
 // --- B. SQL editor scripts, each run twice ------------------------------------------------
-console.log('\n== B. SETUP_01..11 (each run twice, with an earlier signup)');
+console.log('\n== B. SETUP_01..13 (each run twice, with an earlier signup)');
 {
   const db = await freshDb();
   const early = (await db.query(`insert into auth.users (phone) values ('923450000000') returning id`)).rows[0].id;
@@ -1340,6 +1462,8 @@ console.log('\n== B. SETUP_01..11 (each run twice, with an earlier signup)');
   await checkSafety(db);
   await checkAssistant(db);
   await checkSignupAndNearby(db);
+  await checkRound3(db);
+  await checkRound4(db);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

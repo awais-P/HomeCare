@@ -3,6 +3,7 @@ import { Stack, type Href } from 'expo-router';
 import { usePushNotifications, type PushData } from '@homecare/shared/push';
 
 import { AddressesProvider } from '@/features/addresses/addresses-provider';
+import { MenuProvider } from '@/features/menu/side-menu';
 import { setAppMode, useAppMode } from '@/features/mode/app-mode';
 
 /** Where a tapped notification leads. `data.app` says which side it is for. */
@@ -33,6 +34,7 @@ export default function AppLayout() {
 
   return (
     <AddressesProvider>
+      <MenuProvider>
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
         {/* Customer mode */}
         <Stack.Protected guard={mode === 'customer'} redirectTo="/partner">
@@ -52,11 +54,14 @@ export default function AppLayout() {
         </Stack.Protected>
         {/* Both modes */}
         <Stack.Screen name="edit-profile" />
+        <Stack.Screen name="change-phone" />
+        <Stack.Screen name="change-phone-verify" />
         <Stack.Screen name="delete-account" />
         <Stack.Screen name="chat/[kind]/[id]" />
         <Stack.Screen name="sos" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="report/[kind]/[id]" />
       </Stack>
+      </MenuProvider>
     </AddressesProvider>
   );
 }

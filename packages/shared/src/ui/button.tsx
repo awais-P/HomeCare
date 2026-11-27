@@ -6,7 +6,7 @@ import { MIN_TOUCH, radius, spacing, useColors, type ColorToken } from '../theme
 
 import { AppText } from './app-text';
 
-type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'onBrand' | 'onBrandOutline';
 type Size = 'md' | 'lg';
 
 export type ButtonProps = {
@@ -28,6 +28,9 @@ const variantColors: Record<Variant, { bg: ColorToken | 'transparent'; pressed: 
   outline: { bg: 'transparent', pressed: 'surfaceAlt', fg: 'text', border: 'borderStrong' },
   ghost: { bg: 'transparent', pressed: 'surfaceAlt', fg: 'primary' },
   danger: { bg: 'dangerSoft', pressed: 'surfaceAlt', fg: 'danger' },
+  // On the blue brand background (welcome screen, menu): white button, and white outline.
+  onBrand: { bg: 'onBrand', pressed: 'primarySoft', fg: 'brand' },
+  onBrandOutline: { bg: 'transparent', pressed: 'navy', fg: 'onBrand', border: 'onBrand' },
 };
 
 export function Button({

@@ -25,9 +25,10 @@ const palette = {
     ustaad: '#6E4BD8',
     ustaadSoft: '#EEE9FC',
 
-    background: '#F3F6FB',
+    // Light theme: Trust Blue on clean white.
+    background: '#FFFFFF',
     surface: '#FFFFFF',
-    surfaceAlt: '#EAF0FA',
+    surfaceAlt: '#EEF3FB',
     border: '#DCE4F0',
     borderStrong: '#C3CFE2',
 

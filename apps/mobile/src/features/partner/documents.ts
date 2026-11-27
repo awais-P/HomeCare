@@ -4,8 +4,21 @@ import { base64ToArrayBuffer, photoExtension, pickPhoto, type PickedPhoto, type 
 export type { PickedPhoto } from '@homecare/shared/media';
 
 /** Verification photos. Stored privately at partner-documents/<user id>/<kind>.<ext>. */
-export type DocumentKind = 'cnic_front' | 'cnic_back' | 'selfie';
-export const DOCUMENT_KINDS: DocumentKind[] = ['cnic_front', 'cnic_back', 'selfie'];
+export type DocumentKind = 'cnic_front' | 'cnic_back' | 'selfie' | 'license' | 'vehicle_reg' | 'vehicle_photo';
+export const DOCUMENT_KINDS: DocumentKind[] = ['cnic_front', 'cnic_back', 'selfie', 'license', 'vehicle_reg', 'vehicle_photo'];
+
+/**
+ * What a partner must upload, like inDrive: everyone gives CNIC front/back and a selfie; riders
+ * with a motorbike, car or rickshaw also give their driving licence, the vehicle registration and
+ * a photo of the vehicle with its number plate.
+ */
+export function requiredDocuments(partner: { role: string; vehicle_type: string | null }): DocumentKind[] {
+  const base: DocumentKind[] = ['cnic_front', 'cnic_back', 'selfie'];
+  if (partner.role === 'rider' && partner.vehicle_type && partner.vehicle_type !== 'bicycle') {
+    return [...base, 'license', 'vehicle_reg', 'vehicle_photo'];
+  }
+  return base;
+}
 
 const BUCKET = 'partner-documents';
 const EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'] as const;

@@ -1,12 +1,14 @@
 import './styles.css';
+import './site/site.css';
 
-import { StrictMode, useEffect } from 'react';
+import { StrictMode, useEffect, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { LEGAL_DOCS, LEGAL_UPDATED, type LegalDocId } from '@homecare/shared/legal';
 
+import { AboutPage, EarnPage, ErrandsPage, HomePage, HomeServicesPage, SafetyPage, SupportPage } from './site/pages';
+import { SiteFooter, SiteHeader } from './site/ui';
 import { TrackPage } from './track';
-import { LogoTile, Wordmark } from './logo';
 
 const PAGES: { path: string; doc: LegalDocId }[] = [
   { path: '/terms', doc: 'terms' },
@@ -44,41 +46,38 @@ function LegalPage({ doc }: { doc: LegalDocId }) {
   );
 }
 
-function Home() {
-  return (
-    <article className="doc">
-      <h1>HomeCare</h1>
-      <p>Errands from any shop and verified home services in Islamabad and Rawalpindi.</p>
-      <ul className="links">
-        {PAGES.map((p) => (
-          <li key={p.path}>
-            <a href={p.path}>{LEGAL_DOCS[p.doc].title}</a>
-          </li>
-        ))}
-      </ul>
-    </article>
-  );
-}
+const MARKETING: Record<string, () => ReactElement> = {
+  '': HomePage,
+  '/errands': ErrandsPage,
+  '/home-services': HomeServicesPage,
+  '/earn': EarnPage,
+  '/safety': SafetyPage,
+  '/about': AboutPage,
+  '/support': SupportPage,
+};
 
 function App() {
   const path = window.location.pathname.replace(/\/$/, '');
   const page = PAGES.find((p) => path === p.path);
   const track = /^\/track\/([0-9a-f]{64})$/.exec(path)?.[1];
+  const Marketing = MARKETING[path] ?? HomePage;
   return (
     <>
-      <header className="top">
-        <a href="/" className="brand">
-          <LogoTile size={30} /> <Wordmark />
-        </a>
-        <nav>
-          {PAGES.map((p) => (
-            <a key={p.path} href={p.path}>
-              {LEGAL_DOCS[p.doc].title.replace('Delete your HomeCare account', 'Delete account')}
-            </a>
-          ))}
-        </nav>
-      </header>
-      <main>{track ? <TrackPage token={track} /> : page ? <LegalPage doc={page.doc} /> : <Home />}</main>
+      <SiteHeader />
+      {track ? (
+        <main className="doc-main">
+          <TrackPage token={track} />
+        </main>
+      ) : page ? (
+        <main className="doc-main">
+          <LegalPage doc={page.doc} />
+        </main>
+      ) : (
+        <main>
+          <Marketing />
+        </main>
+      )}
+      <SiteFooter />
     </>
   );
 }

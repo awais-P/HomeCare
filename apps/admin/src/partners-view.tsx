@@ -12,7 +12,14 @@ const TRADE_LABEL: Record<string, string> = {
   ac_technician: 'AC technician',
   mechanic: 'Mechanic',
 };
-const DOC_LABEL: Record<DocumentKind, string> = { cnic_front: 'CNIC front', cnic_back: 'CNIC back', selfie: 'Selfie' };
+const DOC_LABEL: Record<DocumentKind, string> = {
+  cnic_front: 'CNIC front',
+  cnic_back: 'CNIC back',
+  selfie: 'Selfie',
+  license: 'Driving licence',
+  vehicle_reg: 'Vehicle registration',
+  vehicle_photo: 'Vehicle with plate',
+};
 
 export function workSummary(p: PartnerWithProfile): string {
   if (p.role === 'ustaad') return p.trades.map((t) => TRADE_LABEL[t] ?? t).join(', ') || '—';
@@ -159,7 +166,7 @@ function PartnerDetail({ partner, onReviewed }: { partner: PartnerWithProfile; o
       <h3>Documents</h3>
       {docsError ? <p className="error">{docsError}</p> : null}
       <div className="docs">
-        {DOCUMENT_KINDS.map((kind) => (
+        {DOCUMENT_KINDS.filter((kind) => docs?.[kind] || ['cnic_front', 'cnic_back', 'selfie'].includes(kind)).map((kind) => (
           <figure key={kind} className="doc">
             {docs?.[kind] ? (
               <a href={docs[kind]} target="_blank" rel="noreferrer">
@@ -172,7 +179,7 @@ function PartnerDetail({ partner, onReviewed }: { partner: PartnerWithProfile; o
           </figure>
         ))}
       </div>
-      <p className="muted small">Check the CNIC number matches the photo, and the selfie matches the CNIC face.</p>
+      <p className="muted small">Check the CNIC number matches the photo, the selfie matches the CNIC face, and for riders that the licence, registration and number plate match the vehicle details.</p>
 
       {partner.status === 'pending' || partner.status === 'approved' ? (
         <>
