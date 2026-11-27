@@ -14,9 +14,10 @@ import {
   SAFETY_PARTNERS,
   SERVICES,
   STEPS,
+  TEAM,
   VALUES,
 } from './content';
-import { Cards, Checklist, DownloadBand, DownloadButton, FaqList, Hero, Icon, PhoneMock, Section, Steps } from './ui';
+import { Cards, Checklist, DownloadBand, DownloadButton, FaqList, Hero, Icon, PhoneMock, Section, Steps, Team } from './ui';
 
 function useTitle(title: string) {
   useEffect(() => {
@@ -236,6 +237,9 @@ export function AboutPage() {
       </Section>
       <Section tone="soft" eyebrow="What we believe" title="Our values">
         <Cards items={VALUES} />
+      </Section>
+      <Section eyebrow="The team" title="The people behind HomeCare" intro="A small team from the twin cities, building the app we wanted for our own families.">
+        <Team people={TEAM} />
       </Section>
       <DownloadBand />
     </>

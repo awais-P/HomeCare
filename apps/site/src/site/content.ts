@@ -221,3 +221,11 @@ export const VALUES: Card[] = [
   { icon: 'heart', title: 'Built for Pakistani homes', body: 'Urdu and English, cash payments and everyday phones.' },
   { icon: 'cash', title: 'Fair for everyone', body: 'Customers pay a fair price; riders and professionals earn a fair living.' },
 ];
+
+/** The people behind HomeCare (About page). Add the LinkedIn link and second partner when ready. */
+export type Person = { name: string; role: string; photo?: string; linkedin?: string };
+
+export const TEAM: Person[] = [
+  { name: 'Muhammad Awais', role: 'Co-founder', photo: '/team/muhammad-awais.jpg', linkedin: '' },
+  { name: 'Co-founder', role: 'Details coming soon' },
+];

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { LogoTile, Wordmark } from '../logo';
-import { CONTACT, DOWNLOAD_URL, FOOTER, NAV, type Card, type Faq, type IconName } from './content';
+import { CONTACT, DOWNLOAD_URL, FOOTER, NAV, type Card, type Faq, type IconName, type Person } from './content';
 
 /* Simple line icons (24×24, stroke = currentColor). */
 const ICONS: Record<IconName, string> = {
@@ -176,6 +176,38 @@ export function Cards({ items, columns = 3 }: { items: Card[]; columns?: 2 | 3 |
           ) : null}
         </article>
       ))}
+    </div>
+  );
+}
+
+/** Team photos; a photo with a LinkedIn link opens the profile in a new tab. */
+export function Team({ people }: { people: Person[] }) {
+  return (
+    <div className="team">
+      {people.map((p) => {
+        const initials = p.name
+          .split(/\s+/)
+          .map((w) => w[0])
+          .slice(0, 2)
+          .join('');
+        const body = (
+          <>
+            {p.photo ? <img src={p.photo} alt={p.name} className="team-photo" loading="lazy" /> : <span className="team-photo team-initials">{initials}</span>}
+            <h3>{p.name}</h3>
+            <p>{p.role}</p>
+            {p.linkedin ? <span className="team-link">LinkedIn →</span> : null}
+          </>
+        );
+        return p.linkedin ? (
+          <a key={p.name} className="team-card" href={p.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${p.name} on LinkedIn`}>
+            {body}
+          </a>
+        ) : (
+          <div key={p.name} className="team-card">
+            {body}
+          </div>
+        );
+      })}
     </div>
   );
 }
