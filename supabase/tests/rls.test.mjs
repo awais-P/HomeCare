@@ -6,12 +6,12 @@ import { join } from 'node:path';
 // Checks the database setup on an in-memory Postgres (PGlite + PostGIS) with a minimal stand-in
 // for Supabase's auth schema. Two scenarios:
 //   A. every file in supabase/migrations, in order (what the Supabase CLI would apply)
-//   B. the dashboard scripts SETUP_01..14, each run TWICE, with a user who signed up
+//   B. the dashboard scripts SETUP_01..15, each run TWICE, with a user who signed up
 //      beforehand (what a teammate pastes into the SQL Editor)
 // Run: npm run db:test
 const supabaseDir = join(import.meta.dirname, '..');
 const migrationsDir = join(supabaseDir, 'migrations');
-const editorScripts = ['SETUP_01_PROFILES.sql', 'SETUP_02_ADDRESSES_AND_ZONES.sql', 'SETUP_03_PARTNERS.sql', 'SETUP_04_ORDERS_AND_ACCOUNT.sql', 'SETUP_05_SAUDA_LIVE.sql', 'SETUP_06_USTAAD.sql', 'SETUP_07_CHAT.sql', 'SETUP_08_SAFETY.sql', 'SETUP_09_ASSISTANT.sql', 'SETUP_10_ONE_APP.sql', 'SETUP_11_SIGNUP_AND_NEARBY.sql', 'SETUP_12_ROUND3.sql', 'SETUP_13_RIDER_FIXES.sql', 'SETUP_14_ANALYTICS.sql'].map((f) =>
+const editorScripts = ['SETUP_01_PROFILES.sql', 'SETUP_02_ADDRESSES_AND_ZONES.sql', 'SETUP_03_PARTNERS.sql', 'SETUP_04_ORDERS_AND_ACCOUNT.sql', 'SETUP_05_SAUDA_LIVE.sql', 'SETUP_06_USTAAD.sql', 'SETUP_07_CHAT.sql', 'SETUP_08_SAFETY.sql', 'SETUP_09_ASSISTANT.sql', 'SETUP_10_ONE_APP.sql', 'SETUP_11_SIGNUP_AND_NEARBY.sql', 'SETUP_12_ROUND3.sql', 'SETUP_13_RIDER_FIXES.sql', 'SETUP_14_ANALYTICS.sql', 'SETUP_15_PLACES.sql'].map((f) =>
   readFileSync(join(supabaseDir, f), 'utf8'),
 );
 
@@ -1452,6 +1452,30 @@ async function checkAnalytics(db) {
   await db.query(`delete from admins where user_id = $1`, [admin]);
 }
 
+// ----------------------------------------------------------------------- Places: cache and daily limit
+async function checkPlaces(db) {
+  const { expectErr, asUser, newUser } = helpers(db);
+  const user = await newUser('923099300001');
+  const other = await newUser('923099300002');
+  await db.exec(`update app_settings set value = '2' where key = 'places_daily_limit'`);
+  await asUser(user, async () => {
+    const left = [(await db.query(`select places_take_quota() n`)).rows[0].n, (await db.query(`select places_take_quota() n`)).rows[0].n];
+    ok(left.join() === '1,0', 'each Google call uses one of the day\'s lookups');
+    const over = await expectErr(`select places_take_quota()`, 'the 3rd Google call of the day is refused');
+    ok(over?.includes('places_limit'), 'error is places_limit');
+    await expectErr(`select * from place_cache`, 'apps cannot read the place cache');
+    await expectErr(`insert into place_cache (key, payload) values ('search:en:x', '{}')`, 'apps cannot write the place cache (no poisoning)');
+    await expectErr(`select * from places_usage`, 'apps cannot read or reset the usage counts');
+  });
+  await asUser(other, async () => {
+    ok((await db.query(`select places_take_quota() n`)).rows[0].n === 1, "one person's limit doesn't affect another");
+  });
+  await db.exec(`set role anon;`);
+  await expectErr(`select places_take_quota()`, 'anon cannot use Google lookups');
+  await db.exec(`reset role;`);
+  await db.exec(`update app_settings set value = '80' where key = 'places_daily_limit'`);
+}
+
 // --- A. migrations -----------------------------------------------------------------------
 console.log('\n== A. supabase/migrations');
 {
@@ -1472,10 +1496,11 @@ console.log('\n== A. supabase/migrations');
   await checkRound3(db);
   await checkRound4(db);
   await checkAnalytics(db);
+  await checkPlaces(db);
 }
 
 // --- B. SQL editor scripts, each run twice ------------------------------------------------
-console.log('\n== B. SETUP_01..14 (each run twice, with an earlier signup)');
+console.log('\n== B. SETUP_01..15 (each run twice, with an earlier signup)');
 {
   const db = await freshDb();
   const early = (await db.query(`insert into auth.users (phone) values ('923450000000') returning id`)).rows[0].id;
@@ -1503,6 +1528,7 @@ console.log('\n== B. SETUP_01..14 (each run twice, with an earlier signup)');
   await checkRound3(db);
   await checkRound4(db);
   await checkAnalytics(db);
+  await checkPlaces(db);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

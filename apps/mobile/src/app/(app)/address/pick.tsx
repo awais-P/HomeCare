@@ -8,7 +8,15 @@ import { AppText, Button, IconButton, InlineMessage } from '@homecare/shared/ui'
 import { useAddresses } from '@/features/addresses/addresses-provider';
 import * as addressApi from '@/features/addresses/api';
 import { setLocationDraft } from '@/features/addresses/location-draft';
-import { getDeviceLocation, type Place, placeToAddressLine, reverseGeocode, searchPlaces } from '@homecare/shared/location';
+import {
+  getDeviceLocation,
+  type Place,
+  placeToAddressLine,
+  type PlaceSuggestion,
+  resolvePlace,
+  reverseGeocode,
+  searchPlaces,
+} from '@homecare/shared/location';
 import { AppMap, type AppMapHandle, DEFAULT_CENTER, type LatLng, MapPin, PIN_HEIGHT } from '@homecare/shared/map';
 import { useI18n, useRowDirection } from '@homecare/shared/i18n';
 import type { TranslationKey } from '@homecare/shared/i18n';
@@ -51,7 +59,7 @@ export default function PickLocationScreen() {
   // Search
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Place[]>([]);
+  const [results, setResults] = useState<PlaceSuggestion[]>([]);
   const [searchState, setSearchState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
 
   const goToMyLocation = async () => {
@@ -115,7 +123,7 @@ export default function PickLocationScreen() {
     searchRequest.current = controller;
     setSearchState('loading');
     try {
-      const found = await searchPlaces(query, language, controller.signal);
+      const found = await searchPlaces(query, language, controller.signal, center);
       if (controller.signal.aborted) return;
       setResults(found);
       setSearchState('done');
@@ -124,7 +132,14 @@ export default function PickLocationScreen() {
     }
   };
 
-  const pickResult = (place: Place) => {
+  // Google suggestions get their exact location only when tapped (one lookup per search).
+  const pickResult = async (suggestion: PlaceSuggestion) => {
+    setSearchState('loading');
+    const place = await resolvePlace(suggestion, language);
+    if (!place) {
+      setSearchState('error');
+      return;
+    }
     setSearchOpen(false);
     setQuery('');
     setResults([]);
@@ -340,7 +355,7 @@ export default function PickLocationScreen() {
             keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => (
               <Pressable
-                onPress={() => pickResult(item)}
+                onPress={() => void pickResult(item)}
                 style={({ pressed }) => [styles.result, { flexDirection: row }, pressed && { backgroundColor: colors.surfaceAlt }]}>
                 <Ionicons name="location-outline" size={20} color={colors.textMuted} />
                 <View style={styles.flex}>

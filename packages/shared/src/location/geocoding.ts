@@ -1,10 +1,18 @@
 import { Platform } from 'react-native';
 
+import { supabase } from '../lib/supabase';
 import type { LatLng } from '../map/types';
 import type { AppLanguage } from '../lib/database.types';
 
 /**
- * Place search and "what's at this pin" using Nominatim, OpenStreetMap's free geocoder.
+ * Place search and "what's at this pin".
+ *
+ * First choice: Google (Places Autocomplete + Geocoding) through our `places` Edge Function, which
+ * keeps the key on the server, caches answers for everyone and limits each person per day.
+ * Whenever that isn't available (not set up, daily limit, offline…) we fall back to Nominatim,
+ * OpenStreetMap's free geocoder, so search never breaks.
+ *
+ * Nominatim notes:
  * Usage policy (https://operations.osmfoundation.org/policies/nominatim/):
  *  - at most 1 request per second  → requests are spaced out below
  *  - no search-as-you-type         → search runs only when the user presses Search
@@ -31,6 +39,37 @@ export type Place = {
   area?: string;
   city?: string;
 };
+
+/** A search result. Google suggestions have no coordinate until tapped (see resolvePlace). */
+export type PlaceSuggestion = Omit<Place, 'coordinate'> & { coordinate?: LatLng; placeId?: string };
+
+// --- Google through the `places` Edge Function --------------------------------------------
+/** Set when the function says Google isn't configured: skip it for the rest of this app session. */
+let googleOff = false;
+/** One session per search → pick (Google bills the whole session as one lookup). */
+let session: string | null = null;
+const newSession = () => (session ??= `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`);
+
+type PlacesAnswer = { fallback?: boolean; reason?: string; suggestions?: PlaceSuggestion[]; place?: Place | null };
+
+async function google(body: Record<string, unknown>): Promise<PlacesAnswer | null> {
+  if (googleOff) return null;
+  try {
+    const { data, error } = await supabase.functions.invoke<PlacesAnswer>('places', { body });
+    if (error || !data) {
+      // 404 = the function isn't deployed yet.
+      if ((error as { context?: Response } | null)?.context?.status === 404) googleOff = true;
+      return null;
+    }
+    if (data.fallback) {
+      if (data.reason === 'not_configured') googleOff = true;
+      return null;
+    }
+    return data;
+  } catch {
+    return null;
+  }
+}
 
 type NominatimResult = {
   place_id: number;
@@ -94,9 +133,12 @@ function unique(parts: (string | undefined)[]): string[] {
 }
 
 /** Places matching the text, inside Islamabad/Rawalpindi. Call on submit, not per keystroke. */
-export async function searchPlaces(query: string, language: AppLanguage, signal?: AbortSignal): Promise<Place[]> {
+export async function searchPlaces(query: string, language: AppLanguage, signal?: AbortSignal, near?: LatLng): Promise<PlaceSuggestion[]> {
   const q = query.trim();
   if (q.length < 2) return [];
+  const fromGoogle = await google({ action: 'search', query: q, session: newSession(), language, ...(near ? { near } : {}) });
+  if (fromGoogle?.suggestions) return fromGoogle.suggestions;
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   const results = await nominatim<NominatimResult[]>(
     `/search?q=${encodeURIComponent(q)}&format=jsonv2&addressdetails=1&limit=8&countrycodes=pk` +
       `&viewbox=${TWIN_CITIES_VIEWBOX}&bounded=1`,
@@ -112,8 +154,27 @@ export async function searchPlaces(query: string, language: AppLanguage, signal?
   });
 }
 
+/** The exact location of a tapped search result (one Google details call ends the session). */
+export async function resolvePlace(suggestion: PlaceSuggestion, language: AppLanguage): Promise<Place | null> {
+  if (suggestion.coordinate) return { ...suggestion, coordinate: suggestion.coordinate };
+  if (!suggestion.placeId) return null;
+  const answer = await google({
+    action: 'details',
+    placeId: suggestion.placeId,
+    session: newSession(),
+    language,
+    title: suggestion.title,
+    subtitle: suggestion.subtitle,
+  });
+  session = null;
+  return answer?.place ?? null;
+}
+
 /** The nearest named place/street for a map pin. */
 export async function reverseGeocode(coordinate: LatLng, language: AppLanguage, signal?: AbortSignal): Promise<Place | null> {
+  const fromGoogle = await google({ action: 'reverse', at: coordinate, language });
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  if (fromGoogle?.place) return { ...fromGoogle.place, coordinate };
   const result = await nominatim<NominatimResult | { error: string }>(
     `/reverse?lat=${coordinate.latitude}&lon=${coordinate.longitude}&format=jsonv2&zoom=18&addressdetails=1`,
     language,

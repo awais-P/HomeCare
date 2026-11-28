@@ -22,7 +22,8 @@
     "site:build": "npm run build -w @homecare/site",
     "apk": "npm run android:release -w @homecare/mobile",
     "assistant:test": "node --no-warnings --test supabase/functions/assistant/logic.test.ts",
-    "brand:assets": "node scripts/brand-assets.mjs"
+    "brand:assets": "node scripts/brand-assets.mjs",
+    "places:test": "node --no-warnings --test supabase/functions/places/logic.test.ts"
   },
   "engines": {
     "node": ">=22"

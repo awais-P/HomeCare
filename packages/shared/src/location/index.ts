@@ -1,2 +1,2 @@
 export { getDeviceLocation, type DeviceLocationResult } from './device-location';
-export { placeToAddressLine, reverseGeocode, searchPlaces, type Place } from './geocoding';
+export { placeToAddressLine, resolvePlace, reverseGeocode, searchPlaces, type Place, type PlaceSuggestion } from './geocoding';
