@@ -700,6 +700,10 @@ export type Database = {
       };
       save_identity: { Args: { p_date_of_birth: string; p_cnic?: string | null }; Returns: undefined };
       mark_phone_verified: { Args: Record<string, never>; Returns: string };
+      /** Admin dashboard figures (admins only); shape in apps/admin/src/dashboard-view.tsx. */
+      admin_dashboard: { Args: Record<string, never>; Returns: Json };
+      /** Website page view (anyone); no names, IPs or cookies. */
+      track_visit: { Args: { p_path: string; p_referrer: string | null; p_visitor: string; p_device: 'mobile' | 'desktop' }; Returns: undefined };
       order_search_km: { Args: { p_created_at: string }; Returns: number };
       nearby_partners: {
         Args: { lat: number; lng: number; p_role?: 'rider' | 'ustaad' };

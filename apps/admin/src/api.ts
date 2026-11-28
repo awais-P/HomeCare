@@ -12,7 +12,7 @@ export const ONLINE_FRESH_MS = 2 * 60 * 1000;
 export async function listPartners(statuses: PartnerStatus[]): Promise<PartnerWithProfile[]> {
   const { data, error } = await supabase
     .from('partners')
-    .select('*, profiles(full_name, phone)')
+    .select('*, profiles!partners_id_fkey(full_name, phone)')
     .in('status', statuses)
     .order('submitted_at', { ascending: true, nullsFirst: false });
   if (error) throw error;
@@ -23,7 +23,7 @@ export async function listOnlinePartners(): Promise<PartnerWithProfile[]> {
   const since = new Date(Date.now() - ONLINE_FRESH_MS).toISOString();
   const { data, error } = await supabase
     .from('partners')
-    .select('*, profiles(full_name, phone)')
+    .select('*, profiles!partners_id_fkey(full_name, phone)')
     .eq('status', 'approved')
     .eq('is_online', true)
     .gte('last_seen_at', since);

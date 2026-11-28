@@ -6,12 +6,12 @@ import { join } from 'node:path';
 // Checks the database setup on an in-memory Postgres (PGlite + PostGIS) with a minimal stand-in
 // for Supabase's auth schema. Two scenarios:
 //   A. every file in supabase/migrations, in order (what the Supabase CLI would apply)
-//   B. the dashboard scripts SETUP_01..13, each run TWICE, with a user who signed up
+//   B. the dashboard scripts SETUP_01..14, each run TWICE, with a user who signed up
 //      beforehand (what a teammate pastes into the SQL Editor)
 // Run: npm run db:test
 const supabaseDir = join(import.meta.dirname, '..');
 const migrationsDir = join(supabaseDir, 'migrations');
-const editorScripts = ['SETUP_01_PROFILES.sql', 'SETUP_02_ADDRESSES_AND_ZONES.sql', 'SETUP_03_PARTNERS.sql', 'SETUP_04_ORDERS_AND_ACCOUNT.sql', 'SETUP_05_SAUDA_LIVE.sql', 'SETUP_06_USTAAD.sql', 'SETUP_07_CHAT.sql', 'SETUP_08_SAFETY.sql', 'SETUP_09_ASSISTANT.sql', 'SETUP_10_ONE_APP.sql', 'SETUP_11_SIGNUP_AND_NEARBY.sql', 'SETUP_12_ROUND3.sql', 'SETUP_13_RIDER_FIXES.sql'].map((f) =>
+const editorScripts = ['SETUP_01_PROFILES.sql', 'SETUP_02_ADDRESSES_AND_ZONES.sql', 'SETUP_03_PARTNERS.sql', 'SETUP_04_ORDERS_AND_ACCOUNT.sql', 'SETUP_05_SAUDA_LIVE.sql', 'SETUP_06_USTAAD.sql', 'SETUP_07_CHAT.sql', 'SETUP_08_SAFETY.sql', 'SETUP_09_ASSISTANT.sql', 'SETUP_10_ONE_APP.sql', 'SETUP_11_SIGNUP_AND_NEARBY.sql', 'SETUP_12_ROUND3.sql', 'SETUP_13_RIDER_FIXES.sql', 'SETUP_14_ANALYTICS.sql'].map((f) =>
   readFileSync(join(supabaseDir, f), 'utf8'),
 );
 
@@ -38,7 +38,7 @@ async function freshDb() {
     create schema extensions;
     grant usage on schema extensions to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
-    create table auth.users (id uuid primary key default gen_random_uuid(), phone text, email text, raw_user_meta_data jsonb default '{}');
+    create table auth.users (id uuid primary key default gen_random_uuid(), phone text, email text, raw_user_meta_data jsonb default '{}', last_sign_in_at timestamptz);
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     create function auth.jwt() returns jsonb language sql stable as $$
@@ -1415,6 +1415,43 @@ async function checkRound4(db) {
   await db.query(`delete from partners where id = $1`, [rider]);
 }
 
+// ----------------------------------------------------------------------- Analytics: admin dashboard, website visits
+async function checkAnalytics(db) {
+  const { expectErr, asUser, newUser } = helpers(db);
+  const admin = await newUser('923099200001');
+  const user = await newUser('923099200002');
+  await db.query(`insert into admins (user_id) values ($1) on conflict do nothing`, [admin]);
+  await db.query(`update auth.users set last_sign_in_at = now() where id in ($1, $2)`, [admin, user]);
+
+  await db.exec(`set role anon;`);
+  await db.query(`select track_visit('/earn', 'linkedin.com', 'visitor-abc123', 'mobile')`);
+  await db.query(`select track_visit('/earn', 'linkedin.com', 'visitor-abc123', 'mobile')`);
+  await db.query(`select track_visit('/track/0123456789abcdef', null, 'visitor-abc123', 'mobile')`);
+  await db.query(`select track_visit('/', null, 'visitor-xyz789', 'desktop')`);
+  await db.query(`select track_visit('/', null, 'bad id!', 'desktop')`);
+  await expectErr(`select * from site_visits`, 'nobody can read visits directly');
+  await expectErr(`select admin_dashboard()`, 'anon cannot open the dashboard');
+  await db.exec(`reset role;`);
+  const paths = (await db.query(`select path from site_visits order by id`)).rows.map((r) => r.path);
+  ok(paths.join() === '/earn,/track,/', 'visits counted once per page per 30 min; tracking links grouped; bad ids ignored');
+
+  await asUser(user, async () => {
+    const no = await expectErr(`select admin_dashboard()`, 'non-admins cannot open the dashboard');
+    ok(no?.includes('not_admin'), 'error is not_admin');
+  });
+  await asUser(admin, async () => {
+    const d = (await db.query(`select admin_dashboard() d`)).rows[0].d;
+    ok(d.users.logins_today >= 2 && d.users.total >= 1, 'dashboard counts users and sign-ins today');
+    ok(d.website.views_today === 3 && d.website.visitors_7d === 2 && d.website.mobile_share_7d === 67, 'website views, unique visitors and phone share');
+    ok(d.website.top_pages.length === 3 && d.website.top_referrers[0]?.referrer === 'linkedin.com', 'top pages and referring sites');
+    ok(d.series.length === 14 && d.series.at(-1).visits === 3, '14-day trend ends today with the visits');
+    ok(Array.isArray(d.recent) && d.recent.length <= 12, 'recent activity list (up to 12)');
+    ok(typeof d.partners.online_now === 'number' && typeof d.orders.fees_30d === 'number', 'partner and order figures present');
+  });
+  await db.query(`delete from site_visits`);
+  await db.query(`delete from admins where user_id = $1`, [admin]);
+}
+
 // --- A. migrations -----------------------------------------------------------------------
 console.log('\n== A. supabase/migrations');
 {
@@ -1434,10 +1471,11 @@ console.log('\n== A. supabase/migrations');
   await checkSignupAndNearby(db);
   await checkRound3(db);
   await checkRound4(db);
+  await checkAnalytics(db);
 }
 
 // --- B. SQL editor scripts, each run twice ------------------------------------------------
-console.log('\n== B. SETUP_01..13 (each run twice, with an earlier signup)');
+console.log('\n== B. SETUP_01..14 (each run twice, with an earlier signup)');
 {
   const db = await freshDb();
   const early = (await db.query(`insert into auth.users (phone) values ('923450000000') returning id`)).rows[0].id;
@@ -1464,6 +1502,7 @@ console.log('\n== B. SETUP_01..13 (each run twice, with an earlier signup)');
   await checkSignupAndNearby(db);
   await checkRound3(db);
   await checkRound4(db);
+  await checkAnalytics(db);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

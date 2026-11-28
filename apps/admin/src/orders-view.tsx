@@ -57,7 +57,7 @@ export function OrdersView() {
     const load = async () => {
       const { data, error: e } = await supabase
         .from('orders')
-        .select('*, customer:profiles!orders_customer_id_fkey(full_name, phone), rider:partners!orders_rider_id_fkey(id, is_online, profiles(full_name, phone))')
+        .select('*, customer:profiles!orders_customer_id_fkey(full_name, phone), rider:partners!orders_rider_id_fkey(id, is_online, profiles!partners_id_fkey(full_name, phone))')
         .in('status', filter.statuses)
         .order('created_at', { ascending: false })
         .limit(100);
@@ -147,7 +147,7 @@ function OrderDetail({ order, onChanged }: { order: OrderRow; onChanged: () => v
       });
     supabase
       .from('order_offers')
-      .select('*, partners(profiles(full_name))')
+      .select('*, partners(profiles!partners_id_fkey(full_name))')
       .eq('order_id', order.id)
       .order('offered_at')
       .then(({ data }) => {
@@ -172,7 +172,7 @@ function OrderDetail({ order, onChanged }: { order: OrderRow; onChanged: () => v
     if (order.status === 'requested') {
       supabase
         .from('partners')
-        .select('id, is_online, profiles(full_name)')
+        .select('id, is_online, profiles!partners_id_fkey(full_name)')
         .eq('status', 'approved')
         .eq('role', 'rider')
         .order('is_online', { ascending: false })

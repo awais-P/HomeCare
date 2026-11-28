@@ -14,9 +14,9 @@ export function LogoTile({ size = 32 }: { size?: number }) {
 }
 
 /** "Home" + amber "Care". */
-export function Wordmark({ suffix }: { suffix?: string }) {
+export function Wordmark({ suffix, onBrand = false }: { suffix?: string; onBrand?: boolean }) {
   return (
-    <span className="wordmark">
+    <span className={onBrand ? 'wordmark wordmark-on-brand' : 'wordmark'}>
       Home<span className="wordmark-care">Care</span>
       {suffix ? <span className="wordmark-suffix"> {suffix}</span> : null}
     </span>

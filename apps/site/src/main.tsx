@@ -8,6 +8,7 @@ import { LEGAL_DOCS, LEGAL_UPDATED, type LegalDocId } from '@homecare/shared/leg
 
 import { AboutPage, EarnPage, ErrandsPage, HomePage, HomeServicesPage, SafetyPage, SupportPage } from './site/pages';
 import { SiteFooter, SiteHeader } from './site/ui';
+import { trackPageView } from './analytics';
 import { TrackPage } from './track';
 
 const PAGES: { path: string; doc: LegalDocId }[] = [
@@ -81,6 +82,8 @@ function App() {
     </>
   );
 }
+
+trackPageView();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

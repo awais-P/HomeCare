@@ -67,7 +67,7 @@ export function JobsView() {
     const load = async () => {
       const { data, error: e } = await supabase
         .from('ustaad_jobs')
-        .select('*, customer:profiles!ustaad_jobs_customer_id_fkey(full_name, phone), ustaad:partners!ustaad_jobs_ustaad_id_fkey(id, profiles(full_name, phone))')
+        .select('*, customer:profiles!ustaad_jobs_customer_id_fkey(full_name, phone), ustaad:partners!ustaad_jobs_ustaad_id_fkey(id, profiles!partners_id_fkey(full_name, phone))')
         .in('status', filter.statuses)
         .order('created_at', { ascending: false })
         .limit(100);
@@ -159,7 +159,7 @@ function JobDetail({ job, onChanged }: { job: JobRow; onChanged: () => void }) {
       });
     supabase
       .from('job_offers')
-      .select('*, partners(profiles(full_name))')
+      .select('*, partners(profiles!partners_id_fkey(full_name))')
       .eq('job_id', job.id)
       .order('offered_at')
       .then(({ data }) => {
@@ -176,7 +176,7 @@ function JobDetail({ job, onChanged }: { job: JobRow; onChanged: () => void }) {
     if (job.status === 'requested') {
       supabase
         .from('partners')
-        .select('id, is_online, trades, profiles(full_name)')
+        .select('id, is_online, trades, profiles!partners_id_fkey(full_name)')
         .eq('status', 'approved')
         .eq('role', 'ustaad')
         .contains('trades', [job.trade])

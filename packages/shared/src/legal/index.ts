@@ -116,6 +116,8 @@ const privacy: LegalDoc = {
       bullets: [
         'Account: your mobile number, name, date of birth, CNIC number, email (if you sign in with Google or email, or add one) and app language. Your date of birth and CNIC are visible only to you and HomeCare\'s support team; we use them to confirm you are 18 or older and to allow one account per person.',
         'If you sign in with Google: your name and email address from your Google account.',
+        'Voice assistant: when you talk to it, the recording and your words are sent to our speech and AI provider (Groq) to understand the request. We do not keep the recording; only a daily count of requests is stored.',
+        'Our website: the pages you visit, the site that linked you to us, whether you use a phone or a computer, and a random id kept in your browser so we can count visitors. No names, IP addresses or advertising cookies.',
         'Addresses: the places you save, including the map location, house and street details, landmarks, directions and, if you book for someone else, their name and number.',
         'Orders: what you order, list photos you add, the shop, bill photos, prices, status history and your rating.',
         'Partners: CNIC number, CNIC photos, a selfie, vehicle details, trades, payout wallet number, and the phone\'s location while online.',
