@@ -48,16 +48,15 @@ again. Without the timer, offers still move on whenever a rider's app checks in 
 
 ### Make yourself an admin (for the admin panel)
 
-Sign in once with the app (so your account exists), then run in the SQL Editor — your number
-without `+` or spaces:
+Admins sign in to the admin panel with **email and password**. Create the account in Supabase → Authentication → Users → **Add user → Create new user** (tick **Auto Confirm User**), then run in the SQL Editor:
 
 ```sql
 insert into public.admins (user_id)
-select id from auth.users where phone = '923001234567'
+select id from auth.users where email = 'you@example.com'
 on conflict do nothing;
 ```
 
-To remove someone: `delete from public.admins where user_id = (select id from auth.users where phone = '923001234567');`
+To remove someone: `delete from public.admins where user_id = (select id from auth.users where email = 'you@example.com');`
 
 ### Service zones (pilot areas)
 
