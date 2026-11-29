@@ -213,7 +213,7 @@ Built (`SETUP_08`, tested):
 - [x] "CNIC verified" on the rider/ustaad card
 
 Still to do:
-- [x] Host the website and set `EXPO_PUBLIC_SITE_URL` so the share button appears (https://homecare.hcpakistan.workers.dev, Cloudflare Workers, deploys on every push)
+- [x] Host the website and set `EXPO_PUBLIC_SITE_URL` so the share button appears (https://homecare-pk.com on Cloudflare Workers, admin at admin.homecare-pk.com; deploys on every push)
 - [ ] Support phone/WhatsApp number in the apps (needs the team's number)
 
 **Done when:** a test dispute is raised and resolved in admin, and a suspended partner can no longer go online.
